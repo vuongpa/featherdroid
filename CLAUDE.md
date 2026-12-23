@@ -12,20 +12,24 @@ cargo build --release --target x86_64-unknown-linux-musl
 
 ## Layout
 
-- `src/main.rs` wires the real implementations together.
+- `src/main.rs` reads the environment and wires the real implementations together.
 - `src/cli.rs` parses arguments into `Command`.
-- `src/app.rs` dispatches each command.
-- `src/host.rs` probes the machine, `src/tier.rs` picks the profile.
-- `src/engine.rs` holds the `Engine` trait and `RedroidEngine`.
+- `src/app.rs` dispatches each Android action.
+- `src/os.rs` names the target system, `src/host.rs` probes the machine, `src/tier.rs` holds the profiles.
+- `src/engine.rs` holds `EngineKind` and the `Engine`, `Provision` and `Backend` traits.
+- `src/redroid.rs` is the redroid engine; `src/binder.rs` loads its kernel module.
+- `src/emulator.rs` is the Android Emulator engine, with `src/sdk.rs` (SDK paths), `src/avd.rs` (virtual device config) and `src/process.rs` (pid and log files).
 - `src/device.rs` drives Android over adb and scrcpy.
 - `src/shell.rs` holds the `Shell` trait and `ProcessShell`.
-- `src/doctor.rs`, `src/setup.rs` and `src/up.rs` implement those flows.
+- `src/doctor.rs` and `src/up.rs` implement those flows; `src/wait.rs` is the polling policy.
+- `src/bundle.rs` writes the macOS app.
 - `src/testing.rs` provides the fakes used by tests.
 
 ## Traits
 
-- `Shell` is the only way to run external programs. Tests use `FakeShell`, so they need no Docker, adb or scrcpy.
-- `Engine` owns the Android instance: `start`, `stop`, `status`, `adb_serial`, `logs`. Callers depend on the trait, not on `RedroidEngine`.
+- `Shell` is the only way to run external programs. Tests use `FakeShell` and temporary directories, so they need no Docker, Android SDK or scrcpy.
+- `Engine` owns the Android instance and `Provision` owns what the machine needs. Callers depend on the traits, not on an engine type.
+- Anything specific to one engine, including user-facing wording, lives in that engine.
 
 ## Rules
 
@@ -36,14 +40,11 @@ cargo build --release --target x86_64-unknown-linux-musl
 
 ## Adding an Engine
 
-For example, one based on the Android Emulator for macOS:
-
-1. Implement `Engine` in a new module and run every external command through `Shell`.
-2. Make `adb_serial` return a serial that `Device` can pass to `adb -s`.
-3. Select the implementation in `src/main.rs`.
-4. Move redroid-specific parts behind the engine as needed. Today `LaunchSpec` carries a container image and a redroid GPU mode, `doctor` requires Docker and binder, and `setup`, the boot diagnostics in `up.rs` and the `down` message assume redroid.
-5. Test it with a fake shell.
+1. Implement `Engine` and `Provision` in a new module and run every external command through `Shell`.
+2. Return a `Device` that reaches the instance over TCP or through a local adb.
+3. Add a variant to `EngineKind` and build it in `src/main.rs`.
+4. Test it with a fake shell.
 
 ## End-to-end runs
 
-`cargo test` runs without Android. Running Android end to end needs Linux with the `binder_linux` module and Docker.
+`cargo test` runs without Android. Running Android end to end needs Linux with `binder_linux` and Docker (redroid), or the Android SDK and hardware virtualization (emulator). The macOS path has not been run on real hardware.
