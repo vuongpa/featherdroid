@@ -7,7 +7,7 @@ const STEPS: [&str; 3] = [
     "echo 'options binder_linux devices=binder,hwbinder,vndbinder' > /etc/modprobe.d/featherdroid.conf",
 ];
 
-pub fn setup(shell: &dyn Shell) -> Result<(), Failure> {
+pub fn load(shell: &dyn Shell) -> Result<(), Failure> {
     println!("These commands will run:");
     for step in STEPS {
         println!("  sudo sh -c \"{step}\"");
@@ -34,7 +34,7 @@ mod tests {
     fn loads_the_module_now_and_on_every_boot() {
         let shell = FakeShell::new(|_| ok(""));
 
-        setup(&shell).unwrap();
+        load(&shell).unwrap();
 
         assert_eq!(
             shell.calls(),
@@ -50,7 +50,7 @@ mod tests {
     fn a_missing_module_stops_before_writing_boot_config() {
         let shell = FakeShell::new(|_| fail("modprobe: FATAL: Module binder_linux not found"));
 
-        let failure = setup(&shell).unwrap_err();
+        let failure = load(&shell).unwrap_err();
 
         assert_eq!(shell.calls().len(), 1);
         assert!(failure.0.contains("linux-modules-extra"));

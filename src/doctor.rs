@@ -1,10 +1,9 @@
 use std::io;
 
-use crate::engine::GpuMode;
+use crate::engine::Provision;
 use crate::failure::Failure;
 use crate::host::Host;
 use crate::shell::Shell;
-use crate::tier::Tier;
 
 #[derive(Debug)]
 pub struct Problem {
@@ -42,79 +41,25 @@ impl Check {
     }
 }
 
-pub fn examine(shell: &dyn Shell, host: &Host) -> Vec<Check> {
-    let mut checks = required_checks(shell, host);
+pub fn examine(provision: &dyn Provision, host: &Host) -> Vec<Check> {
+    let mut checks = provision.requirements(host);
+    checks.extend(provision.extras());
     checks.push(Check {
-        name: "scrcpy",
+        name: "machine",
         required: false,
-        outcome: program_version(shell, "scrcpy", "--version", "sudo apt install scrcpy"),
+        outcome: Ok(provision.summary(host)),
     });
-    checks.push(machine(host));
     checks
 }
 
-pub fn preflight(shell: &dyn Shell, host: &Host) -> Result<(), Failure> {
-    match required_checks(shell, host).iter().find(|c| c.blocks()) {
+pub fn preflight(provision: &dyn Provision, host: &Host) -> Result<(), Failure> {
+    match provision.requirements(host).iter().find(|c| c.blocks()) {
         Some(check) => Err(Failure(check.render())),
         None => Ok(()),
     }
 }
 
-fn required_checks(shell: &dyn Shell, host: &Host) -> Vec<Check> {
-    vec![
-        Check {
-            name: "docker",
-            required: true,
-            outcome: docker(shell),
-        },
-        Check {
-            name: "binder",
-            required: true,
-            outcome: binder(host),
-        },
-        Check {
-            name: "adb",
-            required: true,
-            outcome: program_version(shell, "adb", "version", "sudo apt install adb"),
-        },
-    ]
-}
-
-fn docker(shell: &dyn Shell) -> Result<String, Problem> {
-    let args = ["version", "--format", "{{.Server.Version}}"];
-    let output = shell.capture("docker", &args).map_err(|error| Problem {
-        reason: format!("could not run docker: {error}"),
-        fix: "sudo apt install docker.io && sudo usermod -aG docker $USER \
-              (then log out and back in)"
-            .to_string(),
-    })?;
-    if output.success {
-        return Ok(format!("server {}", output.stdout.trim()));
-    }
-    let reason = output.stderr.trim().to_string();
-    let fix = if reason.contains("permission denied") {
-        "sudo usermod -aG docker $USER (then log out and back in)"
-    } else {
-        "sudo systemctl enable --now docker"
-    };
-    Err(Problem {
-        reason,
-        fix: fix.to_string(),
-    })
-}
-
-fn binder(host: &Host) -> Result<String, Problem> {
-    if host.binder {
-        Ok("the kernel provides binderfs".to_string())
-    } else {
-        Err(Problem {
-            reason: "the kernel has not loaded binder".to_string(),
-            fix: "featherdroid setup".to_string(),
-        })
-    }
-}
-
-fn program_version(
+pub fn program_version(
     shell: &dyn Shell,
     program: &str,
     version_arg: &str,
@@ -137,25 +82,10 @@ fn program_version(
     Ok(output.stdout.lines().next().unwrap_or_default().to_string())
 }
 
-fn machine(host: &Host) -> Check {
-    let detail = format!(
-        "RAM {} MB, {} cores, GPU {} -> tier {}, graphics {}",
-        host.mem_mb,
-        host.cores,
-        host.gpu_driver.as_deref().unwrap_or("none"),
-        Tier::of(host).name(),
-        GpuMode::of(host).name()
-    );
-    Check {
-        name: "machine",
-        required: false,
-        outcome: Ok(detail),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::redroid::RedroidEngine;
     use crate::testing::{FakeShell, fail, host, ok};
 
     #[test]
@@ -165,7 +95,7 @@ mod tests {
             _ => ok("1.0\n"),
         });
 
-        let checks = examine(&shell, &host());
+        let checks = examine(&RedroidEngine::new(&shell), &host());
 
         assert!(checks.iter().all(|check| !check.blocks()));
         let scrcpy = checks.iter().find(|c| c.name == "scrcpy").unwrap();
@@ -186,7 +116,7 @@ mod tests {
             ..host()
         };
 
-        let report: Vec<String> = examine(&shell, &host)
+        let report: Vec<String> = examine(&RedroidEngine::new(&shell), &host)
             .iter()
             .filter(|check| check.blocks())
             .map(Check::render)
@@ -208,7 +138,7 @@ mod tests {
             }
         });
 
-        let failure = preflight(&shell, &host()).unwrap_err();
+        let failure = preflight(&RedroidEngine::new(&shell), &host()).unwrap_err();
 
         assert!(failure.0.contains("systemctl enable --now docker"));
         assert!(failure.0.contains("Cannot connect to the Docker daemon"));

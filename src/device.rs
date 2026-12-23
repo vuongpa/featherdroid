@@ -21,11 +21,29 @@ pub enum Boot {
 pub struct Device<'a> {
     shell: &'a dyn Shell,
     serial: String,
+    link: Link,
+}
+
+enum Link {
+    Tcp,
+    Local { adb: String },
 }
 
 impl<'a> Device<'a> {
-    pub fn new(shell: &'a dyn Shell, serial: String) -> Device<'a> {
-        Device { shell, serial }
+    pub fn over_tcp(shell: &'a dyn Shell, serial: String) -> Device<'a> {
+        Device {
+            shell,
+            serial,
+            link: Link::Tcp,
+        }
+    }
+
+    pub fn local(shell: &'a dyn Shell, serial: String, adb: String) -> Device<'a> {
+        Device {
+            shell,
+            serial,
+            link: Link::Local { adb },
+        }
     }
 
     pub fn serial(&self) -> &str {
@@ -33,12 +51,18 @@ impl<'a> Device<'a> {
     }
 
     pub fn connect(&self) -> Result<(), Failure> {
-        self.shell.run("adb", &["connect", &self.serial])?;
+        if let Link::Tcp = self.link {
+            self.shell.run(self.program(), &["connect", &self.serial])?;
+        }
         Ok(())
     }
 
     pub fn disconnect(&self) {
-        let _ = self.shell.capture("adb", &["disconnect", &self.serial]);
+        if let Link::Tcp = self.link {
+            let _ = self
+                .shell
+                .capture(self.program(), &["disconnect", &self.serial]);
+        }
     }
 
     pub fn boot(&self) -> Boot {
@@ -64,27 +88,44 @@ impl<'a> Device<'a> {
         Ok(())
     }
 
-    pub fn mirror(&self) -> Result<(), Failure> {
-        let major = scrcpy_major_version(self.shell)?;
+    pub fn mirror(&self, install_hint: &str) -> Result<(), Failure> {
+        let major = scrcpy_major_version(self.shell, install_hint)?;
         let mut args = vec!["-s", &self.serial];
         args.extend(MIRROR_FLAGS);
         if major >= 2 {
             args.push("--no-audio");
         }
-        self.shell.run_attached("scrcpy", &args)
+        match &self.link {
+            Link::Tcp => self.shell.run_attached("scrcpy", &args),
+            Link::Local { adb } => {
+                let adb = format!("ADB={adb}");
+                let mut full = vec![adb.as_str(), "scrcpy"];
+                full.extend(args);
+                self.shell.run_attached("env", &full)
+            }
+        }
+    }
+
+    fn program(&self) -> &str {
+        match &self.link {
+            Link::Tcp => "adb",
+            Link::Local { adb } => adb,
+        }
     }
 
     fn adb(&self, args: &[&str]) -> Result<String, Failure> {
         let mut full = vec!["-s", &self.serial];
         full.extend(args);
-        self.shell.run("adb", &full)
+        self.shell.run(self.program(), &full)
     }
 }
 
-fn scrcpy_major_version(shell: &dyn Shell) -> Result<u32, Failure> {
+fn scrcpy_major_version(shell: &dyn Shell, install_hint: &str) -> Result<u32, Failure> {
     let output = shell.capture("scrcpy", &["--version"]).map_err(|error| {
         if error.kind() == io::ErrorKind::NotFound {
-            Failure("scrcpy is not installed. Install it: sudo apt install scrcpy".to_string())
+            Failure(format!(
+                "scrcpy is not installed. Install it: {install_hint}"
+            ))
         } else {
             Failure(format!("Could not run scrcpy: {error}"))
         }

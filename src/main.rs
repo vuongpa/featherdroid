@@ -5,7 +5,7 @@ use std::process::ExitCode;
 
 use featherdroid::app::App;
 use featherdroid::cli::{Command, USAGE, UsageError, parse};
-use featherdroid::engine::RedroidEngine;
+use featherdroid::redroid::RedroidEngine;
 use featherdroid::shell::ProcessShell;
 use featherdroid::up::BootPolicy;
 
@@ -21,7 +21,7 @@ fn main() -> ExitCode {
     };
     let shell = ProcessShell;
     let engine = RedroidEngine::new(&shell);
-    let app = App::new(&shell, &engine, Path::new("/"), BootPolicy::default());
+    let app = App::new(&engine, Path::new("/"), BootPolicy::default());
     match app.run(command) {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {

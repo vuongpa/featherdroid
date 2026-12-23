@@ -3,34 +3,21 @@ use std::path::Path;
 use crate::cli::{Command, USAGE};
 use crate::device::Device;
 use crate::doctor;
-use crate::engine::{Engine, LaunchSpec, Status};
+use crate::engine::{Backend, LaunchSpec, Screen, Status};
 use crate::failure::Failure;
 use crate::host::Host;
-use crate::setup::setup;
-use crate::shell::Shell;
 use crate::tier::Tier;
 use crate::up::{BootPolicy, up};
 
 pub struct App<'a> {
-    shell: &'a dyn Shell,
-    engine: &'a dyn Engine,
+    engine: &'a dyn Backend,
     root: &'a Path,
     boot: BootPolicy,
 }
 
 impl<'a> App<'a> {
-    pub fn new(
-        shell: &'a dyn Shell,
-        engine: &'a dyn Engine,
-        root: &'a Path,
-        boot: BootPolicy,
-    ) -> App<'a> {
-        App {
-            shell,
-            engine,
-            root,
-            boot,
-        }
+    pub fn new(engine: &'a dyn Backend, root: &'a Path, boot: BootPolicy) -> App<'a> {
+        App { engine, root, boot }
     }
 
     pub fn run(&self, command: Command) -> Result<(), Failure> {
@@ -40,9 +27,9 @@ impl<'a> App<'a> {
                 Ok(())
             }
             Command::Doctor => self.doctor(),
-            Command::Setup => setup(self.shell),
+            Command::Setup => self.engine.setup(),
             Command::Up { tier, image, port } => self.up(tier, image, port),
-            Command::Screen => self.connected_device()?.mirror(),
+            Command::Screen => self.screen(),
             Command::Install { apk } => self.install(&apk),
             Command::Status => self.status(),
             Command::Down => self.down(),
@@ -50,7 +37,7 @@ impl<'a> App<'a> {
     }
 
     fn doctor(&self) -> Result<(), Failure> {
-        let checks = doctor::examine(self.shell, &Host::probe(self.root)?);
+        let checks = doctor::examine(self.engine, &Host::probe(self.root)?);
         for check in &checks {
             println!("{}", check.render());
         }
@@ -62,16 +49,40 @@ impl<'a> App<'a> {
         Ok(())
     }
 
-    fn up(&self, tier: Option<Tier>, image: Option<String>, port: u16) -> Result<(), Failure> {
+    fn up(
+        &self,
+        tier: Option<Tier>,
+        image: Option<String>,
+        port: Option<u16>,
+    ) -> Result<(), Failure> {
         let host = Host::probe(self.root)?;
-        doctor::preflight(self.shell, &host)?;
-        let tier = tier.unwrap_or_else(|| Tier::of(&host));
-        let spec = LaunchSpec::new(&host, tier, image, port);
-        up(self.shell, self.engine, &spec, self.boot)
+        doctor::preflight(self.engine, &host)?;
+        let spec = LaunchSpec {
+            tier: tier.unwrap_or_else(|| self.engine.default_tier(&host)),
+            image,
+            port,
+        };
+        up(self.engine, &host, &spec, self.boot)
+    }
+
+    fn screen(&self) -> Result<(), Failure> {
+        match self.engine.screen()? {
+            Screen::Window => {
+                println!("The emulator window is already open.");
+                Ok(())
+            }
+            Screen::Mirror {
+                device,
+                install_hint,
+            } => {
+                device.connect()?;
+                device.mirror(install_hint)
+            }
+        }
     }
 
     fn connected_device(&self) -> Result<Device<'a>, Failure> {
-        let device = Device::new(self.shell, self.engine.adb_serial()?);
+        let device = self.engine.device()?;
         device.connect()?;
         Ok(device)
     }
@@ -88,18 +99,18 @@ impl<'a> App<'a> {
     fn status(&self) -> Result<(), Failure> {
         match self.engine.status()? {
             Status::Absent => println!("Not created."),
-            Status::Running => println!("Running (adb {}).", self.engine.adb_serial()?),
-            Status::Exited => println!("Stopped. Run featherdroid up to recreate it."),
+            Status::Running => println!("Running (adb {}).", self.engine.device()?.serial()),
+            Status::Exited => println!("{}", self.engine.wording().exited),
         }
         Ok(())
     }
 
     fn down(&self) -> Result<(), Failure> {
-        if let Ok(serial) = self.engine.adb_serial() {
-            Device::new(self.shell, serial).disconnect();
+        if let Ok(device) = self.engine.device() {
+            device.disconnect();
         }
         if self.engine.stop()? {
-            println!("Android is shut down. Your data is still in the featherdroid-data volume.");
+            println!("{}", self.engine.wording().shut_down);
         } else {
             println!("Nothing is running.");
         }
@@ -110,7 +121,7 @@ impl<'a> App<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::engine::RedroidEngine;
+    use crate::redroid::RedroidEngine;
     use crate::testing::{FakeDocker, FakeRoot, FakeShell, fail, ok};
     use std::cell::Cell;
     use std::io;
@@ -153,14 +164,14 @@ mod tests {
         command: Command,
     ) -> Result<(), Failure> {
         let engine = RedroidEngine::new(shell);
-        App::new(shell, &engine, root.path(), boot).run(command)
+        App::new(&engine, root.path(), boot).run(command)
     }
 
     fn up_on(port: u16) -> Command {
         Command::Up {
             tier: None,
             image: None,
-            port,
+            port: Some(port),
         }
     }
 

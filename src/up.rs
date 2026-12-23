@@ -2,9 +2,9 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use crate::device::{Boot, Device};
-use crate::engine::{Engine, LaunchSpec, Started, Status};
+use crate::engine::{Engine, LaunchSpec, Screen, Started, Status};
 use crate::failure::Failure;
-use crate::shell::Shell;
+use crate::host::Host;
 
 #[derive(Debug, Clone, Copy)]
 pub struct BootPolicy {
@@ -22,15 +22,16 @@ impl Default for BootPolicy {
 }
 
 pub fn up(
-    shell: &dyn Shell,
     engine: &dyn Engine,
+    host: &Host,
     spec: &LaunchSpec,
     policy: BootPolicy,
 ) -> Result<(), Failure> {
-    match engine.start(spec)? {
+    match engine.start(host, spec)? {
         Started::Created => println!(
-            "Container created ({} tier), waiting for Android to boot...",
-            spec.tier().name()
+            "{} ({} tier), waiting for Android to boot...",
+            engine.wording().started,
+            spec.tier.name()
         ),
         Started::Reused => println!(
             "Android is already running, reusing it. To change settings, run featherdroid down, then featherdroid up."
@@ -38,11 +39,16 @@ pub fn up(
     }
     let began = Instant::now();
     ensure_running(engine)?;
-    let device = Device::new(shell, engine.adb_serial()?);
+    let device = engine.device()?;
     wait_for_boot(engine, &device, policy)?;
     device.disable_animations()?;
+    engine.tune(&device);
+    let next_step = match engine.screen()? {
+        Screen::Window => "",
+        Screen::Mirror { .. } => " Open the screen with: featherdroid screen",
+    };
     println!(
-        "Android is ready after {:.1}s (adb {}). Open the screen with: featherdroid screen",
+        "Android is ready after {:.1}s (adb {}).{next_step}",
         began.elapsed().as_secs_f32(),
         device.serial()
     );
@@ -71,7 +77,7 @@ fn wait_for_boot(
             return Err(Failure(format!(
                 "Android did not finish booting within {}s.\n{adb_error}{}",
                 policy.deadline.as_secs(),
-                diagnostics(engine)
+                engine.diagnostics()
             )));
         }
         thread::sleep(policy.interval);
@@ -83,14 +89,8 @@ fn ensure_running(engine: &dyn Engine) -> Result<(), Failure> {
         return Ok(());
     }
     Err(Failure(format!(
-        "The Android container stopped while starting.\n{}",
-        diagnostics(engine)
+        "{}\n{}",
+        engine.wording().crashed,
+        engine.diagnostics()
     )))
-}
-
-fn diagnostics(engine: &dyn Engine) -> String {
-    format!(
-        "Container logs (docker logs featherdroid):\n{}\nFor kernel logs: sudo dmesg | tail -n 30",
-        engine.logs().trim_end()
-    )
 }

@@ -1,7 +1,5 @@
 use crate::tier::Tier;
 
-pub const DEFAULT_PORT: u16 = 5599;
-
 pub const USAGE: &str = "Usage: featherdroid <command>
 
   doctor                 check whether this machine is ready
@@ -21,7 +19,7 @@ pub enum Command {
     Up {
         tier: Option<Tier>,
         image: Option<String>,
-        port: u16,
+        port: Option<u16>,
     },
     Screen,
     Install {
@@ -71,7 +69,7 @@ fn parse_install(rest: &[String]) -> Result<Command, UsageError> {
 fn parse_up(rest: &[String]) -> Result<Command, UsageError> {
     let mut tier = None;
     let mut image = None;
-    let mut port = DEFAULT_PORT;
+    let mut port = None;
     let mut args = rest.iter();
     while let Some(flag) = args.next() {
         if !matches!(flag.as_str(), "--tier" | "--image" | "--port") {
@@ -84,7 +82,7 @@ fn parse_up(rest: &[String]) -> Result<Command, UsageError> {
         match flag.as_str() {
             "--tier" => tier = Some(parse_tier(value)?),
             "--image" => image = Some(value.clone()),
-            _ => port = parse_port(value)?,
+            _ => port = Some(parse_port(value)?),
         }
     }
     Ok(Command::Up { tier, image, port })
@@ -120,13 +118,13 @@ mod tests {
     }
 
     #[test]
-    fn up_defaults_to_detected_tier_and_port_5599() {
+    fn up_leaves_tier_and_port_to_the_engine() {
         assert_eq!(
             parse_line("up"),
             Ok(Command::Up {
                 tier: None,
                 image: None,
-                port: 5599
+                port: None
             })
         );
     }
@@ -138,7 +136,7 @@ mod tests {
             Ok(Command::Up {
                 tier: Some(Tier::Full),
                 image: Some("redroid/redroid:13.0.0-latest".into()),
-                port: 6000
+                port: Some(6000)
             })
         );
     }
