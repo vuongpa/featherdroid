@@ -1,0 +1,17 @@
+[package]
+name = "featherdroid"
+version = "0.1.0"
+edition = "2024"
+description = "Lightweight Android for low-end Linux machines, built on redroid"
+license = "Apache-2.0"
+repository = "https://github.com/vuongpa/featherdroid"
+publish = false
+
+[dependencies]
+
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
