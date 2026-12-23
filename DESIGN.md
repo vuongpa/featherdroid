@@ -11,16 +11,27 @@ A manager written in Rust on top of [redroid](https://github.com/remote-android/
 | Cuttlefish on crosvm | Yes | Heaviest, aimed at CI | Linux |
 | Own VMM on rust-vmm | Yes | Months of work for GPU, display and input | Linux |
 
-redroid is a container, not a virtual machine. Windows and macOS need another `Engine`.
+redroid is a container, not a virtual machine. macOS has no Linux kernel to share, so it uses the Android Emulator. Windows needs another `Engine`.
 
 ## Shape
 
-- `main` parses the arguments into a `Command` enum.
-- `Host` is the probed data: RAM, core count, GPU driver, binder, ashmem.
+- `main` is the only place that looks at the operating system. It picks an `Engine` and a `Provision`.
+- `Engine` is the life of one Android instance: start, stop, status, ADB serial, boot diagnostics, boot properties and platform wording.
+- `Provision` is the machine around it: host facts, `doctor` checks and `setup`.
+- `redroid/` holds the container engine, the kernel probes (GPU, binder, ashmem) and the binder setup.
+- `emulator/` holds the SDK locations, the AVD files, the process lookup, the emulator engine and its setup.
+- `Host` is the shared probed data: RAM and core count.
 - `Tier` (`Test`, `Lite`, `Standard`, `Full`) each has a `Profile` in a table. The default tier is derived purely from `Host`; `Test` is only chosen by name.
-- The `Engine` trait (start, stop, status, ADB serial, logs). The first implementation is `RedroidEngine`.
-- `Device` talks to Android over adb: wait for boot, turn off animations, install APKs, open the screen.
-- The `Shell` trait wraps process execution so tests do not need Docker.
+- `Device` talks to Android over adb. It runs `adb connect` only for `host:port` serials.
+- The `Shell` trait wraps process execution so tests do not need Docker or an emulator.
+
+## Emulator choices
+
+- `android-31;aosp_atd`: Android 12 like the redroid image. It cold boots in about 8 s. The API 30 ATD image took 44 s because it waited for the 30 s window manager boot timeout.
+- ATD images set `debug.hwui.drawing_enabled=0`, so `up` sets it to 1.
+- No snapshots: every boot is cold, so tests start from the same state.
+- The process table is the only record of a running emulator. Nothing is cached on disk.
+- `down` sends `reboot -p` until Android accepts it, then falls back to `kill`.
 
 ## Commands
 
@@ -29,5 +40,5 @@ redroid is a container, not a virtual machine. Windows and macOS need another `E
 ## Constraints
 
 - No dependencies beyond std.
-- The ADB port binds to `127.0.0.1` only, because the container runs with `--privileged` and ADB gives root access.
-- Android data lives in the `featherdroid-data` Docker volume. `down` does not delete it.
+- The redroid ADB port binds to `127.0.0.1` only, because the container runs with `--privileged` and ADB gives root access.
+- Android data lives in the `featherdroid-data` Docker volume or the `featherdroid` AVD. `down` does not delete it.

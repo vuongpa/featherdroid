@@ -1,12 +1,11 @@
 use std::path::Path;
 
-use crate::cli::{Command, USAGE};
+use crate::cli::{Command, usage};
 use crate::device::Device;
 use crate::doctor;
 use crate::engine::{Engine, LaunchSpec, Status};
 use crate::failure::Failure;
-use crate::host::Host;
-use crate::setup::setup;
+use crate::provision::Provision;
 use crate::shell::Shell;
 use crate::tier::Tier;
 use crate::up::{BootPolicy, up};
@@ -14,7 +13,7 @@ use crate::up::{BootPolicy, up};
 pub struct App<'a> {
     shell: &'a dyn Shell,
     engine: &'a dyn Engine,
-    root: &'a Path,
+    provision: &'a dyn Provision,
     boot: BootPolicy,
 }
 
@@ -22,13 +21,13 @@ impl<'a> App<'a> {
     pub fn new(
         shell: &'a dyn Shell,
         engine: &'a dyn Engine,
-        root: &'a Path,
+        provision: &'a dyn Provision,
         boot: BootPolicy,
     ) -> App<'a> {
         App {
             shell,
             engine,
-            root,
+            provision,
             boot,
         }
     }
@@ -36,13 +35,15 @@ impl<'a> App<'a> {
     pub fn run(&self, command: Command) -> Result<(), Failure> {
         match command {
             Command::Help => {
-                println!("{USAGE}");
+                println!("{}", usage(self.engine.wording().setup_usage));
                 Ok(())
             }
             Command::Doctor => self.doctor(),
-            Command::Setup => setup(self.shell),
+            Command::Setup => self.provision.setup(),
             Command::Up { tier, image, port } => self.up(tier, image, port),
-            Command::Screen => self.connected_device()?.mirror(),
+            Command::Screen => self
+                .connected_device()?
+                .mirror(self.engine.wording().mirror_install),
             Command::Install { apk } => self.install(&apk),
             Command::Status => self.status(),
             Command::Down => self.down(),
@@ -50,7 +51,7 @@ impl<'a> App<'a> {
     }
 
     fn doctor(&self) -> Result<(), Failure> {
-        let checks = doctor::examine(self.shell, &Host::probe(self.root)?);
+        let checks = doctor::examine(self.provision, &self.provision.host()?);
         for check in &checks {
             println!("{}", check.render());
         }
@@ -62,11 +63,21 @@ impl<'a> App<'a> {
         Ok(())
     }
 
-    fn up(&self, tier: Option<Tier>, image: Option<String>, port: u16) -> Result<(), Failure> {
-        let host = Host::probe(self.root)?;
-        doctor::preflight(self.shell, &host)?;
+    fn up(
+        &self,
+        tier: Option<Tier>,
+        image: Option<String>,
+        port: Option<u16>,
+    ) -> Result<(), Failure> {
+        let host = self.provision.host()?;
+        doctor::preflight(self.provision, &host)?;
         let tier = tier.unwrap_or_else(|| Tier::of(&host));
-        let spec = LaunchSpec::new(&host, tier, image, port);
+        let spec = LaunchSpec {
+            host,
+            tier,
+            image,
+            port,
+        };
         up(self.shell, self.engine, &spec, self.boot)
     }
 
@@ -89,7 +100,7 @@ impl<'a> App<'a> {
         match self.engine.status()? {
             Status::Absent => println!("Not created."),
             Status::Running => println!("Running (adb {}).", self.engine.adb_serial()?),
-            Status::Exited => println!("Stopped. Run featherdroid up to recreate it."),
+            Status::Exited => println!("{}", self.engine.wording().stopped_status),
         }
         Ok(())
     }
@@ -99,7 +110,7 @@ impl<'a> App<'a> {
             Device::new(self.shell, serial).disconnect();
         }
         if self.engine.stop()? {
-            println!("Android is shut down. Your data is still in the featherdroid-data volume.");
+            println!("{}", self.engine.wording().shut_down);
         } else {
             println!("Nothing is running.");
         }
@@ -110,8 +121,13 @@ impl<'a> App<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::engine::RedroidEngine;
-    use crate::testing::{FakeDocker, FakeRoot, FakeShell, fail, ok};
+    use crate::emulator::engine::EmulatorEngine;
+    use crate::emulator::provision::EmulatorProvision;
+    use crate::redroid::engine::RedroidEngine;
+    use crate::redroid::provision::RedroidProvision;
+    use crate::testing::{
+        FakeDocker, FakeEmulator, FakeRoot, FakeShell, IMMEDIATE_SHUTDOWN, fail, ok,
+    };
     use std::cell::Cell;
     use std::io;
     use std::time::Duration;
@@ -152,16 +168,79 @@ mod tests {
         boot: BootPolicy,
         command: Command,
     ) -> Result<(), Failure> {
-        let engine = RedroidEngine::new(shell);
-        App::new(shell, &engine, root.path(), boot).run(command)
+        let engine = RedroidEngine::new(shell, root.path());
+        let provision = RedroidProvision::new(shell, root.path());
+        App::new(shell, &engine, &provision, boot).run(command)
     }
 
     fn up_on(port: u16) -> Command {
         Command::Up {
             tier: None,
             image: None,
-            port,
+            port: Some(port),
         }
+    }
+
+    const UP: Command = Command::Up {
+        tier: Some(Tier::Test),
+        image: None,
+        port: None,
+    };
+
+    fn run_on_emulator(shell: &FakeShell, mac: &FakeEmulator, command: Command) {
+        let locations = mac.locations();
+        let engine = EmulatorEngine::new(shell, &locations, IMMEDIATE_SHUTDOWN);
+        let provision = EmulatorProvision::new(shell, &locations);
+        App::new(shell, &engine, &provision, PATIENT)
+            .run(command)
+            .unwrap();
+    }
+
+    #[test]
+    fn up_on_the_emulator_enables_drawing_after_boot() {
+        let mac = FakeEmulator::installed();
+        let shell = mac.shell();
+
+        run_on_emulator(&shell, &mac, UP);
+
+        let calls = shell.calls();
+        let position = |needle: &str| calls.iter().position(|call| call.contains(needle));
+        let booted = position("getprop sys.boot_completed").unwrap();
+        let drawing =
+            position("adb -s emulator-5584 shell setprop debug.hwui.drawing_enabled 1").unwrap();
+        assert!(booted < drawing);
+    }
+
+    #[test]
+    fn emulator_serials_are_never_connected_or_disconnected() {
+        let mac = FakeEmulator::installed();
+        let shell = mac.shell();
+        let apk = mac.root().join("app.apk");
+        std::fs::write(&apk, "").unwrap();
+        let apk = apk.display().to_string();
+
+        run_on_emulator(&shell, &mac, UP);
+        run_on_emulator(&shell, &mac, Command::Screen);
+        run_on_emulator(&shell, &mac, Command::Install { apk });
+        run_on_emulator(&shell, &mac, Command::Down);
+
+        assert_eq!(
+            shell.calls_starting_with("scrcpy -s emulator-5584").len(),
+            1
+        );
+        assert!(shell.calls_starting_with("adb connect").is_empty());
+        assert!(shell.calls_starting_with("adb disconnect").is_empty());
+    }
+
+    #[test]
+    fn up_twice_on_the_emulator_launches_one_instance() {
+        let mac = FakeEmulator::installed();
+        let shell = mac.shell();
+
+        run_on_emulator(&shell, &mac, UP);
+        run_on_emulator(&shell, &mac, UP);
+
+        assert_eq!(mac.launches(&shell).len(), 1);
     }
 
     #[test]

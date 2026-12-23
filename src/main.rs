@@ -4,24 +4,44 @@ use std::path::Path;
 use std::process::ExitCode;
 
 use featherdroid::app::App;
-use featherdroid::cli::{Command, USAGE, UsageError, parse};
-use featherdroid::engine::RedroidEngine;
-use featherdroid::shell::ProcessShell;
+use featherdroid::cli::{Command, UsageError, parse, usage};
+use featherdroid::emulator::engine::{EmulatorEngine, ShutdownPolicy};
+use featherdroid::emulator::provision::EmulatorProvision;
+use featherdroid::emulator::sdk::Locations;
+use featherdroid::engine::Engine;
+use featherdroid::provision::Provision;
+use featherdroid::redroid::engine::RedroidEngine;
+use featherdroid::redroid::provision::RedroidProvision;
+use featherdroid::shell::{ProcessShell, Shell};
 use featherdroid::up::BootPolicy;
 
 const USAGE_EXIT_CODE: u8 = 2;
 
 fn main() -> ExitCode {
+    if cfg!(target_os = "macos") {
+        let locations = Locations::resolve(|name| env::var_os(name));
+        let shell = ProcessShell::with_extra_path(&locations.platform_tools());
+        let engine = EmulatorEngine::new(&shell, &locations, ShutdownPolicy::default());
+        let provision = EmulatorProvision::new(&shell, &locations);
+        run(&shell, &engine, &provision)
+    } else {
+        let shell = ProcessShell::default();
+        let root = Path::new("/");
+        let engine = RedroidEngine::new(&shell, root);
+        let provision = RedroidProvision::new(&shell, root);
+        run(&shell, &engine, &provision)
+    }
+}
+
+fn run(shell: &dyn Shell, engine: &dyn Engine, provision: &dyn Provision) -> ExitCode {
     let command = match read_command() {
         Ok(command) => command,
         Err(UsageError(message)) => {
-            eprintln!("{message}\n\n{USAGE}");
+            eprintln!("{message}\n\n{}", usage(engine.wording().setup_usage));
             return ExitCode::from(USAGE_EXIT_CODE);
         }
     };
-    let shell = ProcessShell;
-    let engine = RedroidEngine::new(&shell);
-    let app = App::new(&shell, &engine, Path::new("/"), BootPolicy::default());
+    let app = App::new(shell, engine, provision, BootPolicy::default());
     match app.run(command) {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {

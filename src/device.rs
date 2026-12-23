@@ -33,12 +33,21 @@ impl<'a> Device<'a> {
     }
 
     pub fn connect(&self) -> Result<(), Failure> {
-        self.shell.run("adb", &["connect", &self.serial])?;
+        if self.is_networked() {
+            self.shell.run("adb", &["connect", &self.serial])?;
+        }
         Ok(())
     }
 
     pub fn disconnect(&self) {
-        let _ = self.shell.capture("adb", &["disconnect", &self.serial]);
+        if self.is_networked() {
+            let _ = self.shell.capture("adb", &["disconnect", &self.serial]);
+        }
+    }
+
+    pub fn set_property(&self, name: &str, value: &str) -> Result<(), Failure> {
+        self.adb(&["shell", "setprop", name, value])?;
+        Ok(())
     }
 
     pub fn boot(&self) -> Boot {
@@ -64,14 +73,18 @@ impl<'a> Device<'a> {
         Ok(())
     }
 
-    pub fn mirror(&self) -> Result<(), Failure> {
-        let major = scrcpy_major_version(self.shell)?;
+    pub fn mirror(&self, install_hint: &str) -> Result<(), Failure> {
+        let major = scrcpy_major_version(self.shell, install_hint)?;
         let mut args = vec!["-s", &self.serial];
         args.extend(MIRROR_FLAGS);
         if major >= 2 {
             args.push("--no-audio");
         }
         self.shell.run_attached("scrcpy", &args)
+    }
+
+    fn is_networked(&self) -> bool {
+        self.serial.contains(':')
     }
 
     fn adb(&self, args: &[&str]) -> Result<String, Failure> {
@@ -81,10 +94,12 @@ impl<'a> Device<'a> {
     }
 }
 
-fn scrcpy_major_version(shell: &dyn Shell) -> Result<u32, Failure> {
+fn scrcpy_major_version(shell: &dyn Shell, install_hint: &str) -> Result<u32, Failure> {
     let output = shell.capture("scrcpy", &["--version"]).map_err(|error| {
         if error.kind() == io::ErrorKind::NotFound {
-            Failure("scrcpy is not installed. Install it: sudo apt install scrcpy".to_string())
+            Failure(format!(
+                "scrcpy is not installed. Install it: {install_hint}"
+            ))
         } else {
             Failure(format!("Could not run scrcpy: {error}"))
         }
