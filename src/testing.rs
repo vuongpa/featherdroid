@@ -114,6 +114,15 @@ impl Shell for FakeShell {
     fn attach(&self, program: &str, args: &[&str]) -> io::Result<bool> {
         self.capture(program, args).map(|output| output.success)
     }
+
+    fn spawn(&self, program: &str, args: &[&str], _log: &Path) -> io::Result<u32> {
+        let output = self.capture(&format!("spawn {program}"), args)?;
+        output
+            .stdout
+            .trim()
+            .parse()
+            .map_err(|_| io::Error::from(io::ErrorKind::NotFound))
+    }
 }
 
 #[derive(Clone)]
