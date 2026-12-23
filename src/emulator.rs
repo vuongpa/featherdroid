@@ -280,6 +280,8 @@ impl Engine for EmulatorEngine<'_> {
         }
         let profile = spec.tier.profile();
         self.avd.configure(&profile, vcpus(host.cores))?;
+        let adb = self.sdk.adb().display().to_string();
+        self.shell.run(&adb, &["start-server"])?;
         self.launch(host, spec, &profile)?;
         Ok(Started::Created)
     }
@@ -494,6 +496,21 @@ mod tests {
     }
 
     #[test]
+    fn the_adb_server_is_up_before_the_emulator_boots() {
+        let mac = FakeMac::ready();
+        let shell = mac.emulator.shell();
+
+        mac.engine(&shell).start(&host(), &game()).unwrap();
+
+        let calls = shell.calls();
+        let server = calls
+            .iter()
+            .position(|call| call.ends_with("adb start-server"));
+        let launch = calls.iter().position(|call| call.starts_with("spawn "));
+        assert!(server.is_some() && server < launch, "{calls:?}");
+    }
+
+    #[test]
     fn a_running_emulator_is_reused() {
         let mac = FakeMac::ready();
         let shell = mac.emulator.shell();
@@ -565,7 +582,10 @@ mod tests {
         let adb = format!("{}/platform-tools/adb", mac.sdk_root());
         assert_eq!(
             shell.calls_starting_with(&adb),
-            [format!("{adb} -s emulator-5580 emu kill")]
+            [
+                format!("{adb} start-server"),
+                format!("{adb} -s emulator-5580 emu kill")
+            ]
         );
         assert!(shell.calls_starting_with("kill").is_empty());
         assert_eq!(engine.status().unwrap(), Status::Exited);
