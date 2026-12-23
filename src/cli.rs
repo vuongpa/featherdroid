@@ -1,33 +1,49 @@
+use crate::engine::EngineKind;
 use crate::tier::Tier;
 
-pub const USAGE: &str = "Usage: featherdroid <command>
+pub const USAGE: &str = "Usage: featherdroid <command> [--engine redroid|emulator]
 
   doctor                 check whether this machine is ready
-  setup                  load the binder module (needs sudo)
-  up [--tier test|lite|standard|full|game] [--image <image>] [--port <port>]
+  setup                  prepare this machine
+                         (redroid: load binder with sudo, emulator: download Android)
+  up [--tier test|lite|standard|full|game]
+     [--image <image>] [--port <port>]     redroid only
+     [--headless]                          emulator only
                          start Android
-  screen                 open the Android screen with scrcpy
+  screen                 open the Android screen
   install <apk>          install an APK file
   status                 show the current state
   down                   shut Android down and keep its data
-  help                   show this help";
+  help                   show this help
+
+The engine is emulator on macOS and redroid on Linux unless --engine says otherwise.";
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
+    Help,
+    Android {
+        engine: Option<EngineKind>,
+        action: Action,
+    },
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Action {
     Doctor,
     Setup,
-    Up {
-        tier: Option<Tier>,
-        image: Option<String>,
-        port: Option<u16>,
-    },
+    Up(UpOptions),
     Screen,
-    Install {
-        apk: String,
-    },
+    Install { apk: String },
     Status,
     Down,
-    Help,
+}
+
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct UpOptions {
+    pub tier: Option<Tier>,
+    pub image: Option<String>,
+    pub port: Option<u16>,
+    pub headless: bool,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -37,41 +53,68 @@ pub fn parse(args: &[String]) -> Result<Command, UsageError> {
     let Some((name, rest)) = args.split_first() else {
         return Ok(Command::Help);
     };
-    match name.as_str() {
-        "doctor" => bare(Command::Doctor, rest),
-        "setup" => bare(Command::Setup, rest),
-        "screen" => bare(Command::Screen, rest),
-        "status" => bare(Command::Status, rest),
-        "down" => bare(Command::Down, rest),
-        "help" | "--help" | "-h" => bare(Command::Help, rest),
-        "up" => parse_up(rest),
-        "install" => parse_install(rest),
-        other => Err(UsageError(format!("Unknown command: {other}"))),
+    if matches!(name.as_str(), "help" | "--help" | "-h") {
+        return bare(Command::Help, rest);
     }
+    let (engine, rest) = take_engine(rest)?;
+    let action = match name.as_str() {
+        "doctor" => bare(Action::Doctor, &rest)?,
+        "setup" => bare(Action::Setup, &rest)?,
+        "screen" => bare(Action::Screen, &rest)?,
+        "status" => bare(Action::Status, &rest)?,
+        "down" => bare(Action::Down, &rest)?,
+        "up" => parse_up(&rest)?,
+        "install" => parse_install(&rest)?,
+        other => return Err(UsageError(format!("Unknown command: {other}"))),
+    };
+    Ok(Command::Android { engine, action })
 }
 
-fn bare(command: Command, rest: &[String]) -> Result<Command, UsageError> {
+fn take_engine(args: &[String]) -> Result<(Option<EngineKind>, Vec<String>), UsageError> {
+    let mut engine = None;
+    let mut rest = Vec::new();
+    let mut args = args.iter();
+    while let Some(arg) = args.next() {
+        if arg != "--engine" {
+            rest.push(arg.clone());
+            continue;
+        }
+        let value = args
+            .next()
+            .ok_or_else(|| UsageError("--engine requires a value".into()))?;
+        engine = Some(EngineKind::parse(value).ok_or_else(|| {
+            UsageError(format!(
+                "Invalid engine: {value} (choose redroid or emulator)"
+            ))
+        })?);
+    }
+    Ok((engine, rest))
+}
+
+fn bare<T>(value: T, rest: &[String]) -> Result<T, UsageError> {
     match rest.first() {
-        None => Ok(command),
+        None => Ok(value),
         Some(extra) => Err(unexpected(extra)),
     }
 }
 
-fn parse_install(rest: &[String]) -> Result<Command, UsageError> {
+fn parse_install(rest: &[String]) -> Result<Action, UsageError> {
     match rest {
-        [apk] if !apk.starts_with('-') => Ok(Command::Install { apk: apk.clone() }),
+        [apk] if !apk.starts_with('-') => Ok(Action::Install { apk: apk.clone() }),
         [] => Err(UsageError("Missing APK file path".into())),
         [flag] => Err(unexpected(flag)),
         [_, extra, ..] => Err(unexpected(extra)),
     }
 }
 
-fn parse_up(rest: &[String]) -> Result<Command, UsageError> {
-    let mut tier = None;
-    let mut image = None;
-    let mut port = None;
+fn parse_up(rest: &[String]) -> Result<Action, UsageError> {
+    let mut options = UpOptions::default();
     let mut args = rest.iter();
     while let Some(flag) = args.next() {
+        if flag == "--headless" {
+            options.headless = true;
+            continue;
+        }
         if !matches!(flag.as_str(), "--tier" | "--image" | "--port") {
             return Err(unexpected(flag));
         }
@@ -80,12 +123,12 @@ fn parse_up(rest: &[String]) -> Result<Command, UsageError> {
             .filter(|value| !value.is_empty() && !value.starts_with('-'))
             .ok_or_else(|| UsageError(format!("{flag} requires a value")))?;
         match flag.as_str() {
-            "--tier" => tier = Some(parse_tier(value)?),
-            "--image" => image = Some(value.clone()),
-            _ => port = Some(parse_port(value)?),
+            "--tier" => options.tier = Some(parse_tier(value)?),
+            "--image" => options.image = Some(value.clone()),
+            _ => options.port = Some(parse_port(value)?),
         }
     }
-    Ok(Command::Up { tier, image, port })
+    Ok(Action::Up(options))
 }
 
 fn parse_tier(value: &str) -> Result<Tier, UsageError> {
@@ -117,28 +160,59 @@ mod tests {
         parse(&args)
     }
 
+    fn android(engine: Option<EngineKind>, action: Action) -> Result<Command, UsageError> {
+        Ok(Command::Android { engine, action })
+    }
+
     #[test]
-    fn up_leaves_tier_and_port_to_the_engine() {
+    fn up_leaves_tier_port_and_engine_to_the_defaults() {
         assert_eq!(
             parse_line("up"),
-            Ok(Command::Up {
-                tier: None,
-                image: None,
-                port: None
-            })
+            android(None, Action::Up(UpOptions::default()))
         );
     }
 
     #[test]
     fn up_accepts_every_option() {
         assert_eq!(
-            parse_line("up --port 6000 --tier full --image redroid/redroid:13.0.0-latest"),
-            Ok(Command::Up {
-                tier: Some(Tier::Full),
-                image: Some("redroid/redroid:13.0.0-latest".into()),
-                port: Some(6000)
-            })
+            parse_line(
+                "up --port 6000 --tier full --engine emulator --headless --image redroid/redroid:13.0.0-latest"
+            ),
+            android(
+                Some(EngineKind::Emulator),
+                Action::Up(UpOptions {
+                    tier: Some(Tier::Full),
+                    image: Some("redroid/redroid:13.0.0-latest".into()),
+                    port: Some(6000),
+                    headless: true,
+                })
+            )
         );
+    }
+
+    #[test]
+    fn every_android_command_accepts_an_engine() {
+        for name in [
+            "doctor",
+            "setup",
+            "screen",
+            "status",
+            "down",
+            "install a.apk",
+        ] {
+            let command = parse_line(&format!("{name} --engine redroid"));
+
+            assert!(
+                matches!(
+                    command,
+                    Ok(Command::Android {
+                        engine: Some(EngineKind::Redroid),
+                        ..
+                    })
+                ),
+                "{name}"
+            );
+        }
     }
 
     #[test]
@@ -152,6 +226,9 @@ mod tests {
             "up --port 0",
             "up --port 70000",
             "up --image --privileged",
+            "up --engine",
+            "up --engine qemu",
+            "help --engine emulator",
             "install",
             "install a.apk b.apk",
             "install -r",

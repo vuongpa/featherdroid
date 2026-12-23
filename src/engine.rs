@@ -2,13 +2,38 @@ use crate::device::Device;
 use crate::doctor::Check;
 use crate::failure::Failure;
 use crate::host::Host;
+use crate::os::Os;
 use crate::tier::Tier;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EngineKind {
+    Redroid,
+    Emulator,
+}
+
+impl EngineKind {
+    pub fn parse(name: &str) -> Option<EngineKind> {
+        match name {
+            "redroid" => Some(EngineKind::Redroid),
+            "emulator" => Some(EngineKind::Emulator),
+            _ => None,
+        }
+    }
+
+    pub fn default_for(os: Os) -> EngineKind {
+        match os {
+            Os::MacOs => EngineKind::Emulator,
+            Os::Linux => EngineKind::Redroid,
+        }
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LaunchSpec {
     pub tier: Tier,
     pub image: Option<String>,
     pub port: Option<u16>,
+    pub headless: bool,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,3 +98,14 @@ pub trait Provision {
 pub trait Backend: Engine + Provision {}
 
 impl<T: Engine + Provision> Backend for T {}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn each_system_has_its_own_default_engine() {
+        assert_eq!(EngineKind::default_for(Os::MacOs), EngineKind::Emulator);
+        assert_eq!(EngineKind::default_for(Os::Linux), EngineKind::Redroid);
+    }
+}

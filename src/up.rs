@@ -5,27 +5,18 @@ use crate::device::{Boot, Device};
 use crate::engine::{Engine, LaunchSpec, Screen, Started, Status};
 use crate::failure::Failure;
 use crate::host::Host;
+use crate::wait::WaitPolicy;
 
-#[derive(Debug, Clone, Copy)]
-pub struct BootPolicy {
-    pub deadline: Duration,
-    pub interval: Duration,
-}
-
-impl Default for BootPolicy {
-    fn default() -> BootPolicy {
-        BootPolicy {
-            deadline: Duration::from_secs(180),
-            interval: Duration::from_secs(1),
-        }
-    }
-}
+pub const BOOT_WAIT: WaitPolicy = WaitPolicy {
+    deadline: Duration::from_secs(180),
+    interval: Duration::from_secs(1),
+};
 
 pub fn up(
     engine: &dyn Engine,
     host: &Host,
     spec: &LaunchSpec,
-    policy: BootPolicy,
+    policy: WaitPolicy,
 ) -> Result<(), Failure> {
     match engine.start(host, spec)? {
         Started::Created => println!(
@@ -58,7 +49,7 @@ pub fn up(
 fn wait_for_boot(
     engine: &dyn Engine,
     device: &Device<'_>,
-    policy: BootPolicy,
+    policy: WaitPolicy,
 ) -> Result<(), Failure> {
     let began = Instant::now();
     loop {

@@ -1,20 +1,20 @@
 use std::path::Path;
 
-use crate::cli::{Command, USAGE};
+use crate::cli::{Action, UpOptions};
 use crate::device::Device;
 use crate::doctor;
 use crate::engine::{Backend, LaunchSpec, Screen, Status};
 use crate::failure::Failure;
 use crate::host::Host;
 use crate::shell::Shell;
-use crate::tier::Tier;
-use crate::up::{BootPolicy, up};
+use crate::up::up;
+use crate::wait::WaitPolicy;
 
 pub struct App<'a> {
     shell: &'a dyn Shell,
     engine: &'a dyn Backend,
     root: &'a Path,
-    boot: BootPolicy,
+    boot: WaitPolicy,
 }
 
 impl<'a> App<'a> {
@@ -22,7 +22,7 @@ impl<'a> App<'a> {
         shell: &'a dyn Shell,
         engine: &'a dyn Backend,
         root: &'a Path,
-        boot: BootPolicy,
+        boot: WaitPolicy,
     ) -> App<'a> {
         App {
             shell,
@@ -32,19 +32,15 @@ impl<'a> App<'a> {
         }
     }
 
-    pub fn run(&self, command: Command) -> Result<(), Failure> {
-        match command {
-            Command::Help => {
-                println!("{USAGE}");
-                Ok(())
-            }
-            Command::Doctor => self.doctor(),
-            Command::Setup => self.engine.setup(),
-            Command::Up { tier, image, port } => self.up(tier, image, port),
-            Command::Screen => self.screen(),
-            Command::Install { apk } => self.install(&apk),
-            Command::Status => self.status(),
-            Command::Down => self.down(),
+    pub fn run(&self, action: Action) -> Result<(), Failure> {
+        match action {
+            Action::Doctor => self.doctor(),
+            Action::Setup => self.engine.setup(),
+            Action::Up(options) => self.up(options),
+            Action::Screen => self.screen(),
+            Action::Install { apk } => self.install(&apk),
+            Action::Status => self.status(),
+            Action::Down => self.down(),
         }
     }
 
@@ -61,18 +57,16 @@ impl<'a> App<'a> {
         Ok(())
     }
 
-    fn up(
-        &self,
-        tier: Option<Tier>,
-        image: Option<String>,
-        port: Option<u16>,
-    ) -> Result<(), Failure> {
+    fn up(&self, options: UpOptions) -> Result<(), Failure> {
         let host = Host::probe(self.root, self.shell)?;
         doctor::preflight(self.engine, &host)?;
         let spec = LaunchSpec {
-            tier: tier.unwrap_or_else(|| self.engine.default_tier(&host)),
-            image,
-            port,
+            tier: options
+                .tier
+                .unwrap_or_else(|| self.engine.default_tier(&host)),
+            image: options.image,
+            port: options.port,
+            headless: options.headless,
         };
         up(self.engine, &host, &spec, self.boot)
     }
@@ -134,17 +128,17 @@ impl<'a> App<'a> {
 mod tests {
     use super::*;
     use crate::redroid::RedroidEngine;
-    use crate::testing::{FakeDocker, FakeRoot, FakeShell, fail, ok};
+    use crate::testing::{FakeDocker, FakeMac, FakeRoot, FakeShell, fail, ok};
     use std::cell::Cell;
     use std::io;
     use std::time::Duration;
 
-    const INSTANT: BootPolicy = BootPolicy {
+    const INSTANT: WaitPolicy = WaitPolicy {
         deadline: Duration::ZERO,
         interval: Duration::ZERO,
     };
 
-    const PATIENT: BootPolicy = BootPolicy {
+    const PATIENT: WaitPolicy = WaitPolicy {
         deadline: Duration::from_secs(5),
         interval: Duration::ZERO,
     };
@@ -172,19 +166,18 @@ mod tests {
     fn run(
         shell: &FakeShell,
         root: &FakeRoot,
-        boot: BootPolicy,
-        command: Command,
+        boot: WaitPolicy,
+        action: Action,
     ) -> Result<(), Failure> {
         let engine = RedroidEngine::new(shell);
-        App::new(shell, &engine, root.path(), boot).run(command)
+        App::new(shell, &engine, root.path(), boot).run(action)
     }
 
-    fn up_on(port: u16) -> Command {
-        Command::Up {
-            tier: None,
-            image: None,
+    fn up_on(port: u16) -> Action {
+        Action::Up(UpOptions {
             port: Some(port),
-        }
+            ..UpOptions::default()
+        })
     }
 
     #[test]
@@ -286,14 +279,8 @@ mod tests {
         let apk = root.path().join("app.apk").display().to_string();
 
         run(&shell, &root, PATIENT, up_on(6200)).unwrap();
-        run(&shell, &root, PATIENT, Command::Screen).unwrap();
-        run(
-            &shell,
-            &root,
-            PATIENT,
-            Command::Install { apk: apk.clone() },
-        )
-        .unwrap();
+        run(&shell, &root, PATIENT, Action::Screen).unwrap();
+        run(&shell, &root, PATIENT, Action::Install { apk: apk.clone() }).unwrap();
 
         assert_eq!(
             shell.calls_starting_with("scrcpy -s"),
@@ -316,7 +303,7 @@ mod tests {
             }
         });
 
-        run(&shell, &weak_machine(), PATIENT, Command::Screen).unwrap();
+        run(&shell, &weak_machine(), PATIENT, Action::Screen).unwrap();
 
         assert!(shell.calls_starting_with("scrcpy -s")[0].ends_with("--no-audio"));
     }
@@ -325,11 +312,11 @@ mod tests {
     fn install_of_a_missing_file_touches_nothing() {
         let docker = FakeDocker::new(Status::Running);
         let shell = docker.shell();
-        let command = Command::Install {
+        let action = Action::Install {
             apk: "/nonexistent.apk".into(),
         };
 
-        assert!(run(&shell, &weak_machine(), PATIENT, command).is_err());
+        assert!(run(&shell, &weak_machine(), PATIENT, action).is_err());
         assert!(shell.calls().is_empty());
     }
 
@@ -338,8 +325,99 @@ mod tests {
         let docker = FakeDocker::new(Status::Absent);
         let shell = docker.shell();
 
-        run(&shell, &weak_machine(), PATIENT, Command::Down).unwrap();
+        run(&shell, &weak_machine(), PATIENT, Action::Down).unwrap();
 
         assert!(shell.calls_starting_with("docker rm").is_empty());
+    }
+
+    fn run_on_mac(
+        mac: &FakeMac,
+        shell: &FakeShell,
+        boot: WaitPolicy,
+        action: Action,
+    ) -> Result<(), Failure> {
+        let engine = mac.engine(shell);
+        App::new(shell, &engine, weak_machine().path(), boot).run(action)
+    }
+
+    fn headless_up() -> Action {
+        Action::Up(UpOptions {
+            headless: true,
+            ..UpOptions::default()
+        })
+    }
+
+    #[test]
+    fn emulator_up_boots_the_game_tier_and_strips_android() {
+        let mac = FakeMac::ready();
+        let shell = mac.emulator.shell();
+
+        run_on_mac(&mac, &shell, PATIENT, Action::Up(UpOptions::default())).unwrap();
+
+        assert!(mac.config().contains("hw.lcd.width=960\n"));
+        let adb = format!("{}/platform-tools/adb -s emulator-5580", mac.sdk_root());
+        assert_eq!(
+            shell
+                .calls_starting_with(&format!("{adb} shell settings"))
+                .len(),
+            3
+        );
+        assert!(shell.calls().contains(&format!(
+            "{adb} shell pm disable-user --user 0 com.google.android.youtube"
+        )));
+        assert!(shell.calls().iter().all(|call| !call.contains("connect")));
+    }
+
+    #[test]
+    fn emulator_up_fails_with_the_log_when_the_process_dies() {
+        let mac = FakeMac::ready();
+        mac.emulator.crash_while_booting("PANIC: broken emulator");
+        let shell = mac.emulator.shell();
+
+        let failure =
+            run_on_mac(&mac, &shell, PATIENT, Action::Up(UpOptions::default())).unwrap_err();
+
+        assert!(
+            failure.0.contains("emulator stopped while starting"),
+            "{failure}"
+        );
+        assert!(failure.0.contains("PANIC: broken emulator"), "{failure}");
+    }
+
+    #[test]
+    fn a_windowed_emulator_screen_needs_no_scrcpy() {
+        let mac = FakeMac::ready();
+        let shell = mac.emulator.shell();
+
+        run_on_mac(&mac, &shell, PATIENT, Action::Up(UpOptions::default())).unwrap();
+        run_on_mac(&mac, &shell, PATIENT, Action::Screen).unwrap();
+
+        assert!(shell.calls().iter().all(|call| !call.contains("scrcpy")));
+    }
+
+    #[test]
+    fn a_headless_emulator_screen_points_scrcpy_at_the_sdk_adb() {
+        let mac = FakeMac::ready();
+        let shell = mac.emulator.shell();
+
+        run_on_mac(&mac, &shell, PATIENT, headless_up()).unwrap();
+        run_on_mac(&mac, &shell, PATIENT, Action::Screen).unwrap();
+
+        let mirror = format!(
+            "env ADB={}/platform-tools/adb scrcpy -s emulator-5580",
+            mac.sdk_root()
+        );
+        assert_eq!(shell.calls_starting_with(&mirror).len(), 1);
+    }
+
+    #[test]
+    fn redroid_rejects_headless() {
+        let docker = FakeDocker::new(Status::Absent);
+        let shell = android(&docker, "1\n");
+
+        let failure = run(&shell, &weak_machine(), PATIENT, headless_up()).unwrap_err();
+
+        assert!(failure.0.contains("emulator engine only"), "{failure}");
+        assert_eq!(docker.status(), Status::Absent);
     }
 }

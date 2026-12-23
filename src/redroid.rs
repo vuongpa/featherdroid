@@ -153,6 +153,11 @@ impl<'a> RedroidEngine<'a> {
 
 impl Engine for RedroidEngine<'_> {
     fn start(&self, host: &Host, spec: &LaunchSpec) -> Result<Started, Failure> {
+        if spec.headless {
+            return Err(Failure(
+                "--headless applies to the emulator engine only.".into(),
+            ));
+        }
         let container = ContainerSpec::new(host, spec);
         match self.status()? {
             Status::Running => Ok(Started::Reused),
@@ -305,6 +310,7 @@ mod tests {
             tier,
             image: None,
             port,
+            headless: false,
         }
     }
 

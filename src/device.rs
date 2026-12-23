@@ -88,6 +88,11 @@ impl<'a> Device<'a> {
         Ok(())
     }
 
+    pub fn disable_package(&self, package: &str) -> Result<(), Failure> {
+        self.adb(&["shell", "pm", "disable-user", "--user", "0", package])?;
+        Ok(())
+    }
+
     pub fn mirror(&self, install_hint: &str) -> Result<(), Failure> {
         let major = scrcpy_major_version(self.shell, install_hint)?;
         let mut args = vec!["-s", &self.serial];
