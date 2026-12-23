@@ -6,18 +6,30 @@ use crate::doctor;
 use crate::engine::{Backend, LaunchSpec, Screen, Status};
 use crate::failure::Failure;
 use crate::host::Host;
+use crate::shell::Shell;
 use crate::tier::Tier;
 use crate::up::{BootPolicy, up};
 
 pub struct App<'a> {
+    shell: &'a dyn Shell,
     engine: &'a dyn Backend,
     root: &'a Path,
     boot: BootPolicy,
 }
 
 impl<'a> App<'a> {
-    pub fn new(engine: &'a dyn Backend, root: &'a Path, boot: BootPolicy) -> App<'a> {
-        App { engine, root, boot }
+    pub fn new(
+        shell: &'a dyn Shell,
+        engine: &'a dyn Backend,
+        root: &'a Path,
+        boot: BootPolicy,
+    ) -> App<'a> {
+        App {
+            shell,
+            engine,
+            root,
+            boot,
+        }
     }
 
     pub fn run(&self, command: Command) -> Result<(), Failure> {
@@ -37,7 +49,7 @@ impl<'a> App<'a> {
     }
 
     fn doctor(&self) -> Result<(), Failure> {
-        let checks = doctor::examine(self.engine, &Host::probe(self.root)?);
+        let checks = doctor::examine(self.engine, &Host::probe(self.root, self.shell)?);
         for check in &checks {
             println!("{}", check.render());
         }
@@ -55,7 +67,7 @@ impl<'a> App<'a> {
         image: Option<String>,
         port: Option<u16>,
     ) -> Result<(), Failure> {
-        let host = Host::probe(self.root)?;
+        let host = Host::probe(self.root, self.shell)?;
         doctor::preflight(self.engine, &host)?;
         let spec = LaunchSpec {
             tier: tier.unwrap_or_else(|| self.engine.default_tier(&host)),
@@ -164,7 +176,7 @@ mod tests {
         command: Command,
     ) -> Result<(), Failure> {
         let engine = RedroidEngine::new(shell);
-        App::new(&engine, root.path(), boot).run(command)
+        App::new(shell, &engine, root.path(), boot).run(command)
     }
 
     fn up_on(port: u16) -> Command {

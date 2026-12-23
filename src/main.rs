@@ -21,7 +21,7 @@ fn main() -> ExitCode {
     };
     let shell = ProcessShell;
     let engine = RedroidEngine::new(&shell);
-    let app = App::new(&engine, Path::new("/"), BootPolicy::default());
+    let app = App::new(&shell, &engine, Path::new("/"), BootPolicy::default());
     match app.run(command) {
         Ok(()) => ExitCode::SUCCESS,
         Err(failure) => {
