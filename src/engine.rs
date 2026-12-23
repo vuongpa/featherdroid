@@ -44,7 +44,7 @@ pub trait Engine {
 
     fn diagnostics(&self) -> String;
 
-    fn boot_properties(&self) -> &'static [(&'static str, &'static str)];
+    fn boot_commands(&self) -> &'static [&'static [&'static str]];
 
     fn wording(&self) -> &'static Wording;
 }

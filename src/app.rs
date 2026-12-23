@@ -121,13 +121,13 @@ impl<'a> App<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::emulator::engine::EmulatorEngine;
-    use crate::emulator::provision::EmulatorProvision;
     use crate::redroid::engine::RedroidEngine;
     use crate::redroid::provision::RedroidProvision;
-    use crate::testing::{
-        FakeDocker, FakeEmulator, FakeRoot, FakeShell, IMMEDIATE_SHUTDOWN, fail, ok,
-    };
+    use crate::testing::{FakeDocker, FakeMac, FakeRoot, FakeShell, fail, ok};
+    use crate::vm::engine::VmEngine;
+    use crate::vm::machine::State;
+    use crate::vm::provision::VmProvision;
+    use crate::vm::shell::VmShell;
     use std::cell::Cell;
     use std::io;
     use std::time::Duration;
@@ -187,60 +187,66 @@ mod tests {
         port: None,
     };
 
-    fn run_on_emulator(shell: &FakeShell, mac: &FakeEmulator, command: Command) {
-        let locations = mac.locations();
-        let engine = EmulatorEngine::new(shell, &locations, IMMEDIATE_SHUTDOWN);
-        let provision = EmulatorProvision::new(shell, &locations);
+    fn run_on_mac(shell: &FakeShell, command: Command) {
+        let guest = VmShell::new(shell);
+        let engine = VmEngine::new(shell, &guest);
+        let provision = VmProvision::new(shell, &guest);
         App::new(shell, &engine, &provision, PATIENT)
             .run(command)
             .unwrap();
     }
 
     #[test]
-    fn up_on_the_emulator_enables_drawing_after_boot() {
-        let mac = FakeEmulator::installed();
-        let shell = mac.shell();
+    fn up_on_the_mac_trims_unused_apps_after_boot() {
+        let shell = FakeMac::new(State::Absent).shell();
 
-        run_on_emulator(&shell, &mac, UP);
+        run_on_mac(&shell, UP);
 
         let calls = shell.calls();
         let position = |needle: &str| calls.iter().position(|call| call.contains(needle));
         let booted = position("getprop sys.boot_completed").unwrap();
-        let drawing =
-            position("adb -s emulator-5584 shell setprop debug.hwui.drawing_enabled 1").unwrap();
-        assert!(booted < drawing);
+        let trim = position(
+            "adb -s 127.0.0.1:5599 shell [ -f /data/local/tmp/featherdroid-trim-1 ] || { for p in com.android.bluetooth ",
+        )
+        .unwrap();
+        assert!(booted < trim);
+        assert!(calls[trim].ends_with(
+            " com.android.mtp; do pm disable-user --user 0 $p >/dev/null 2>&1; done; \
+             touch /data/local/tmp/featherdroid-trim-1; }"
+        ));
     }
 
     #[test]
-    fn emulator_serials_are_never_connected_or_disconnected() {
-        let mac = FakeEmulator::installed();
-        let shell = mac.shell();
-        let apk = mac.root().join("app.apk");
-        std::fs::write(&apk, "").unwrap();
-        let apk = apk.display().to_string();
+    fn up_twice_on_the_mac_creates_one_vm_and_one_container() {
+        let shell = FakeMac::new(State::Absent).shell();
 
-        run_on_emulator(&shell, &mac, UP);
-        run_on_emulator(&shell, &mac, Command::Screen);
-        run_on_emulator(&shell, &mac, Command::Install { apk });
-        run_on_emulator(&shell, &mac, Command::Down);
+        run_on_mac(&shell, UP);
+        run_on_mac(&shell, UP);
 
+        assert_eq!(shell.calls_starting_with("limactl start").len(), 1);
         assert_eq!(
-            shell.calls_starting_with("scrcpy -s emulator-5584").len(),
+            shell
+                .calls_starting_with("limactl shell --workdir / featherdroid sudo docker run")
+                .len(),
             1
         );
-        assert!(shell.calls_starting_with("adb connect").is_empty());
-        assert!(shell.calls_starting_with("adb disconnect").is_empty());
     }
 
     #[test]
-    fn up_twice_on_the_emulator_launches_one_instance() {
-        let mac = FakeEmulator::installed();
+    fn down_on_the_mac_disconnects_adb_and_releases_the_vm() {
+        let mac = FakeMac::new(State::Absent);
         let shell = mac.shell();
 
-        run_on_emulator(&shell, &mac, UP);
-        run_on_emulator(&shell, &mac, UP);
+        run_on_mac(&shell, UP);
+        run_on_mac(&shell, Command::Down);
+        run_on_mac(&shell, Command::Down);
 
-        assert_eq!(mac.launches(&shell).len(), 1);
+        assert_eq!(
+            shell.calls_starting_with("adb disconnect"),
+            ["adb disconnect 127.0.0.1:5599"]
+        );
+        assert_eq!(shell.calls_starting_with("limactl stop").len(), 1);
+        assert_eq!(mac.state(), State::Stopped);
     }
 
     #[test]
@@ -252,7 +258,11 @@ mod tests {
 
         assert_eq!(docker.status(), Status::Running);
         assert_eq!(
-            shell.calls_starting_with("adb -s 127.0.0.1:5599 shell settings"),
+            shell
+                .calls_starting_with("adb -s 127.0.0.1:5599 shell")
+                .into_iter()
+                .filter(|call| !call.contains("getprop"))
+                .collect::<Vec<_>>(),
             [
                 "adb -s 127.0.0.1:5599 shell settings put global window_animation_scale 0",
                 "adb -s 127.0.0.1:5599 shell settings put global transition_animation_scale 0",

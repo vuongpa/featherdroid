@@ -5,18 +5,11 @@ use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::time::Duration;
 
-use crate::emulator::engine::ShutdownPolicy;
-use crate::emulator::sdk::Locations;
 use crate::engine::Status;
 use crate::host::Host;
 use crate::shell::{Output, Shell};
-
-pub const IMMEDIATE_SHUTDOWN: ShutdownPolicy = ShutdownPolicy {
-    deadline: Duration::ZERO,
-    interval: Duration::ZERO,
-};
+use crate::vm::machine::State;
 
 pub struct FakeRoot(PathBuf);
 
@@ -119,161 +112,95 @@ impl Shell for FakeShell {
     fn attach(&self, program: &str, args: &[&str]) -> io::Result<bool> {
         self.capture(program, args).map(|output| output.success)
     }
-
-    fn detach(&self, program: &str, args: &[&str], log: &Path) -> io::Result<()> {
-        let mut redirected = args.to_vec();
-        let log = log.display().to_string();
-        redirected.extend([">", &log]);
-        self.capture(program, &redirected).map(|_| ())
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Stubbornness {
-    Nothing,
-    PowerOff,
-    Termination,
-    Everything,
 }
 
 #[derive(Clone)]
-pub struct FakeEmulator {
-    root: Rc<FakeRoot>,
-    console: Rc<Cell<Option<u16>>>,
-    ignores: Stubbornness,
-    offline: Rc<Cell<u32>>,
+pub struct FakeMac {
+    state: Rc<Cell<State>>,
+    docker: FakeDocker,
+    docker_broken: bool,
+    config: Rc<RefCell<(PathBuf, String)>>,
 }
 
-impl FakeEmulator {
-    pub fn empty() -> FakeEmulator {
-        FakeEmulator {
-            root: Rc::new(FakeRoot::new()),
-            console: Rc::default(),
-            ignores: Stubbornness::Nothing,
-            offline: Rc::default(),
+impl FakeMac {
+    pub fn new(state: State) -> FakeMac {
+        FakeMac {
+            state: Rc::new(Cell::new(state)),
+            docker: FakeDocker::new(Status::Absent),
+            docker_broken: false,
+            config: Rc::default(),
         }
     }
 
-    pub fn installed() -> FakeEmulator {
-        let fake = FakeEmulator::empty();
-        fake.install("emulator");
-        fake.install("platform-tools");
-        for platform in ["android-31;aosp_atd", "android-33;default"] {
-            for abi in ["arm64-v8a", "x86_64"] {
-                fake.install(&format!("system-images;{platform};{abi}"));
-            }
-        }
-        fake
-    }
-
-    pub fn without_image(self) -> FakeEmulator {
-        fs::remove_dir_all(self.root().join("sdk/system-images")).unwrap();
+    pub fn without_image(mut self) -> FakeMac {
+        self.docker = self.docker.without_image();
         self
     }
 
-    pub fn ignoring(mut self, ignores: Stubbornness) -> FakeEmulator {
-        self.ignores = ignores;
+    pub fn with_broken_docker(mut self) -> FakeMac {
+        self.docker_broken = true;
         self
     }
 
-    pub fn offline_for(self, attempts: u32) -> FakeEmulator {
-        self.offline.set(attempts);
-        self
+    pub fn state(&self) -> State {
+        self.state.get()
     }
 
-    pub fn root(&self) -> PathBuf {
-        self.root.path().to_path_buf()
+    pub fn config(&self) -> String {
+        self.config.borrow().1.clone()
     }
 
-    pub fn locations(&self) -> Locations {
-        Locations {
-            sdk: self.root().join("sdk"),
-            avd_home: self.root().join("avd"),
-        }
+    pub fn config_file(&self) -> PathBuf {
+        self.config.borrow().0.clone()
     }
 
     pub fn shell(&self) -> FakeShell {
-        let fake = self.clone();
-        FakeShell::new(move |call| fake.respond(call))
-    }
-
-    pub fn launches(&self, shell: &FakeShell) -> Vec<String> {
-        shell
-            .calls()
-            .into_iter()
-            .filter(|call| call.contains("/emulator/emulator -avd "))
-            .collect()
-    }
-
-    pub fn downloads(&self, shell: &FakeShell) -> Vec<String> {
-        shell
-            .calls()
-            .into_iter()
-            .filter(|call| call.contains("--sdk_root="))
-            .collect()
-    }
-
-    fn install(&self, package: &str) {
-        let marker = match package {
-            "emulator" => "emulator/emulator".to_string(),
-            "platform-tools" => "platform-tools/adb".to_string(),
-            image => format!("{}/system.img", image.replace(';', "/")),
-        };
-        self.root.file(&format!("sdk/{marker}"), "");
+        let mac = self.clone();
+        FakeShell::new(move |call| mac.respond(call))
     }
 
     fn respond(&self, call: &str) -> io::Result<Output> {
+        if let Some(command) = call.strip_prefix("limactl shell --workdir / featherdroid sudo ") {
+            return match self.state.get() {
+                State::Running if self.docker_broken => fail("Cannot connect to the Docker daemon"),
+                State::Running => self.docker.respond(command),
+                _ => fail("instance \"featherdroid\" is not running"),
+            };
+        }
         let words: Vec<&str> = call.split(' ').collect();
-        let emulator = self.root().join("sdk/emulator/emulator");
-        if words[0] == emulator.display().to_string() && !emulator.is_file() {
-            return Err(io::ErrorKind::NotFound.into());
-        }
-        if let Some(packages) = call
-            .split_once(" --sdk_root=")
-            .map(|(_, rest)| rest.split(' ').skip(1))
-        {
-            packages.for_each(|package| self.install(package));
-        } else if call.contains("/emulator/emulator -avd ") {
-            let ports = words.iter().skip_while(|word| **word != "-ports").nth(1);
-            let console = ports.and_then(|ports| ports.split(',').next());
-            self.console.set(console.and_then(|port| port.parse().ok()));
-        }
         match words[..] {
-            ["ps", ..] => ok(&self.process_table()),
+            ["limactl", "list", ..] => ok(match self.state.get() {
+                State::Absent => "",
+                State::Stopped => "featherdroid Stopped\n",
+                State::Running => "featherdroid Running\n",
+            }),
+            [
+                "limactl",
+                "start",
+                "--name=featherdroid",
+                "--tty=false",
+                file,
+            ] => {
+                *self.config.borrow_mut() = (file.into(), fs::read_to_string(file)?);
+                self.state.set(State::Running);
+                ok("")
+            }
+            ["limactl", "start", ..] if self.state.get() == State::Stopped => {
+                self.state.set(State::Running);
+                ok("")
+            }
+            ["limactl", "edit", ..] if self.state.get() == State::Stopped => ok(""),
+            ["limactl", "stop", ..] if self.state.get() == State::Running => {
+                self.docker.halt();
+                self.state.set(State::Stopped);
+                ok("")
+            }
+            ["limactl", "start" | "edit" | "stop", ..] => fail("unexpected instance state"),
+            ["docker", ..] => Err(io::ErrorKind::NotFound.into()),
             ["sysctl", ..] => ok("17179869184\n"),
             ["adb", .., "getprop", "sys.boot_completed"] => ok("1\n"),
             ["scrcpy", "--version"] => ok("scrcpy 3.1 <https://github.com/Genymobile/scrcpy>\n"),
-            ["adb", .., "reboot", "-p"] if self.offline.get() > 0 => {
-                self.offline.set(self.offline.get() - 1);
-                fail("device offline")
-            }
-            ["adb", .., "reboot", "-p"] => self.exit_unless(&[
-                Stubbornness::PowerOff,
-                Stubbornness::Termination,
-                Stubbornness::Everything,
-            ]),
-            ["kill", "-9", ..] => self.exit_unless(&[Stubbornness::Everything]),
-            ["kill", ..] => {
-                self.exit_unless(&[Stubbornness::Termination, Stubbornness::Everything])
-            }
             _ => ok(""),
-        }
-    }
-
-    fn exit_unless(&self, ignoring: &[Stubbornness]) -> io::Result<Output> {
-        if !ignoring.contains(&self.ignores) {
-            self.console.set(None);
-        }
-        ok("")
-    }
-
-    fn process_table(&self) -> String {
-        match self.console.get() {
-            Some(console) => format!(
-                " 4242 /sdk/emulator/qemu/darwin-aarch64/qemu-system-aarch64-headless -avd featherdroid -ports {console},{}\n",
-                console + 1
-            ),
-            None => String::new(),
         }
     }
 }
@@ -282,7 +209,7 @@ impl FakeEmulator {
 pub struct FakeDocker {
     status: Rc<Cell<Status>>,
     port: Rc<Cell<u16>>,
-    has_image: bool,
+    has_image: Rc<Cell<bool>>,
 }
 
 impl FakeDocker {
@@ -290,13 +217,19 @@ impl FakeDocker {
         FakeDocker {
             status: Rc::new(Cell::new(status)),
             port: Rc::new(Cell::new(5599)),
-            has_image: true,
+            has_image: Rc::new(Cell::new(true)),
         }
     }
 
-    pub fn without_image(mut self) -> FakeDocker {
-        self.has_image = false;
+    pub fn without_image(self) -> FakeDocker {
+        self.has_image.set(false);
         self
+    }
+
+    pub fn halt(&self) {
+        if self.status.get() == Status::Running {
+            self.status.set(Status::Exited);
+        }
     }
 
     pub fn status(&self) -> Status {
@@ -316,7 +249,11 @@ impl FakeDocker {
                 Status::Running => ok("running\n"),
                 Status::Exited => ok("exited\n"),
             },
-            ["docker", "image", ..] if !self.has_image => fail("No such image"),
+            ["docker", "image", ..] if !self.has_image.get() => fail("No such image"),
+            ["docker", "pull", ..] => {
+                self.has_image.set(true);
+                ok("")
+            }
             ["docker", "run", ..] if self.status.get() != Status::Absent => {
                 fail("Conflict. The container name is already in use")
             }

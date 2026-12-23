@@ -13,6 +13,8 @@ const CONTAINER: &str = "featherdroid";
 const VOLUME: &str = "featherdroid-data:/data";
 const ADB_CONTAINER_PORT: &str = "5555";
 
+pub(crate) const NOT_RUNNING: &str = "Android is not running. Run this first: featherdroid up";
+
 static WORDING: Wording = Wording {
     created: "Container created",
     stopped_while_starting: "The Android container stopped while starting.",
@@ -41,7 +43,7 @@ impl<'a> RedroidEngine<'a> {
         Ok(Started::Created)
     }
 
-    fn ensure_image(&self, image: &str) -> Result<(), Failure> {
+    pub(crate) fn ensure_image(&self, image: &str) -> Result<(), Failure> {
         let inspect = ["image", "inspect", "--format", "{{.Id}}", image];
         if self.shell.run("docker", &inspect).is_ok() {
             return Ok(());
@@ -52,6 +54,13 @@ impl<'a> RedroidEngine<'a> {
     fn remove(&self) -> Result<(), Failure> {
         self.shell.run("docker", &["rm", "-f", CONTAINER])?;
         Ok(())
+    }
+
+    pub(crate) fn container_report(&self) -> String {
+        format!(
+            "Container logs (docker logs featherdroid):\n{}",
+            self.logs().trim_end()
+        )
     }
 
     fn logs(&self) -> String {
@@ -110,12 +119,12 @@ impl Engine for RedroidEngine<'_> {
 
     fn diagnostics(&self) -> String {
         format!(
-            "Container logs (docker logs featherdroid):\n{}\nFor kernel logs: sudo dmesg | tail -n 30",
-            self.logs().trim_end()
+            "{}\nFor kernel logs: sudo dmesg | tail -n 30",
+            self.container_report()
         )
     }
 
-    fn boot_properties(&self) -> &'static [(&'static str, &'static str)] {
+    fn boot_commands(&self) -> &'static [&'static [&'static str]] {
         &[]
     }
 
@@ -159,10 +168,7 @@ fn run_args(spec: &LaunchSpec, image: &str, kernel: &Kernel) -> Vec<String> {
 }
 
 fn not_running(detail: &str) -> Failure {
-    Failure(format!(
-        "Android is not running. Run this first: featherdroid up\n{}",
-        detail.trim_end()
-    ))
+    Failure(format!("{NOT_RUNNING}\n{}", detail.trim_end()))
 }
 
 #[cfg(test)]

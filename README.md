@@ -2,11 +2,11 @@
 
 Lightweight Android for low-end Linux machines and for automated tests on macOS.
 
-`featherdroid` is a manager written in Rust. On Linux it runs one [redroid](https://github.com/remote-android/redroid-doc) container, with no VT-x or hypervisor. On macOS it runs one headless Android Emulator. Both show the screen with [scrcpy](https://github.com/Genymobile/scrcpy).
+`featherdroid` is a manager written in Rust on top of [redroid](https://github.com/remote-android/redroid-doc) and [scrcpy](https://github.com/Genymobile/scrcpy). On Linux it runs one redroid container, with no VT-x or hypervisor. On macOS it runs the same container inside a small [Lima](https://lima-vm.io) virtual machine.
 
 ## Platforms
 
-Linux uses redroid. macOS uses the Android Emulator. Windows is not supported. The sections from Requirements to Measurements describe Linux; see [macOS](#macos) for the differences.
+Linux and macOS. Windows is not supported. The sections from Requirements to Measurements describe Linux; see [macOS](#macos) for the differences.
 
 ## Requirements
 
@@ -91,51 +91,49 @@ The image is a 646 MB download and takes 2.17 GB on disk. Older CPUs or hard dis
 ## macOS
 
 ```bash
-brew install openjdk@21 scrcpy
-brew install --cask android-commandlinetools
-export JAVA_HOME="$(brew --prefix openjdk@21)/libexec/openjdk.jdk/Contents/Home"
+brew install lima android-platform-tools scrcpy
 cargo install --git https://github.com/vuongpa/featherdroid
 
 featherdroid setup
 featherdroid up --tier test
 featherdroid install app.apk
-adb -s emulator-5584 shell input tap 100 200
+adb -s 127.0.0.1:5599 shell am start -n <package>/<activity>
 featherdroid down
 ```
 
-`setup` downloads the Android emulator, platform-tools and the `system-images;android-31;aosp_atd` image (500 MB download, 4.2 GB on disk) into `$ANDROID_HOME`, `$ANDROID_SDK_ROOT` or `~/Library/Android/sdk`, then creates an AVD named `featherdroid`. It may ask you to accept the SDK license. `adb` is found in the SDK even when it is not on `PATH`.
+`setup` creates a Lima VM named `featherdroid` (Ubuntu 24.04, no host folders shared), installs Docker, loads `binder_linux`, adds compressed swap and pulls the redroid image. Commands, `--port` and `--image` work as on Linux. `down` stops the VM, which frees its memory, and keeps the Android data on the VM disk.
 
-Differences from Linux:
+| Tier | VM memory | VM CPUs |
+| --- | --- | --- |
+| test | 768 MiB | 1 |
+| lite | 1.5 GiB | up to 4 |
+| standard | 3 GiB | up to 4 |
+| full | 4 GiB | up to 4 |
 
-- The device serial is `emulator-5584`. `--port` must be odd, from 5555 to 5585 (default 5585), and the serial is `emulator-<port - 1>`.
-- `--image` takes a system image package id such as `system-images;android-33;default;arm64-v8a`. It applies when the AVD is created. To change it later, delete the AVD.
-- The emulator always runs without a window, audio, cameras, boot animation or snapshots. `screen` opens it with scrcpy.
-- The `test` tier uses 2 cores. Other tiers use up to 4.
-- The image is AOSP ATD, made for tests: Android 12, no Google apps, no Settings app, no status bar and an empty launcher. `up` turns drawing back on so screenshots and scrcpy work.
-- Without `--tier`, a Mac with 12 GB of RAM or more gets `full`.
-- `down` powers Android off and keeps the data in the AVD.
+Without `--tier`, a Mac with 12 GB of RAM or more gets `full`. For tests, pass `--tier test`. If an app is killed for lack of memory there, use `--tier lite`. Only the resources above change when the tier changes, after `down`.
 
-Measured on an Apple M4 (10 cores, 16 GB RAM), macOS 15.8.3, emulator 37.2.13, `test` tier:
+To save memory, `up` disables system apps that tests rarely need, among them Bluetooth, telephony, printing, calendar, contacts, clock, camera, gallery, music and backup. They stay disabled in that data volume. Turn one back on with `adb -s 127.0.0.1:5599 shell pm enable <package>`.
 
-| What | Result |
-| --- | --- |
-| Cold boot, `up` wall time, 3 runs | 7.7 s, 8.7 s, 8.8 s |
-| Screen (`adb shell wm size`) | 270x480, 120 dpi |
-| Emulator memory footprint (`top`, Activity Monitor) | 2.2 GB, 2.8 GB in one of 3 runs |
-| Emulator resident set size | 210 MB to 350 MB |
-| Change in system memory use, 2 samples | 0.7 GB and 1.2 GB |
-| `netsimd` and crash handler, resident | about 20 MB |
-| Idle CPU | 1% to 4% of one core |
-| `down` | 8 s |
-| AVD on disk after installing F-Droid | 1.0 GB |
+Graphics are rendered on the CPU. `monkey` does not start apps on redroid, so use `am start`.
 
-Plan for about 2.2 GB of memory per emulator. The guest always gets 2 GB; the image does not go lower.
+Measured on an Apple M4 (10 cores, 16 GB RAM), macOS 15.8.3, Lima 2.3.1, `test` tier, F-Droid open. Median of 5 runs, with the range. The last column is the Android Emulator (ATD API 31, headless) that featherdroid used before, measured in alternating runs:
+
+| What | redroid in Lima | Android Emulator |
+| --- | --- | --- |
+| Memory footprint of the VM process (`top`) | 777 MB (776 to 778) | 2415 MB (2411 to 2795) |
+| Helper processes, resident | 35 MB (32 to 74) | 20 MB (12 to 26) |
+| Idle CPU, percent of one core | 1.6 (1.0 to 2.9) | 3.6 (3.2 to 4.2) |
+| CPU seconds from start to 45 s after app launch | 16.4 (14.9 to 33.5) | 12.6 (12.1 to 27.5) |
+| Cold `up`, wall time | 13.3 s (13.0 to 41.5) | 9.9 s (8.9 to 19.1) |
+| Screen | 270x480, 120 dpi | 270x480, 120 dpi |
+
+The redroid VM uses about a third of the memory and idles lower. It starts more slowly and spends more CPU while starting. The first `setup` took 203 s on a fast connection, and the VM took 4.9 GB of disk.
 
 ## Limits
 
 - The default image is 64-bit only. APKs that ship only 32-bit libraries will not install.
 - There is no Google Play. Apps that check Play Integrity and games with anti-cheat usually do not work.
-- To delete the Android data for good: `featherdroid down && docker volume rm featherdroid-data`.
+- To delete the Android data for good: `featherdroid down && docker volume rm featherdroid-data` on Linux, `featherdroid down && limactl delete featherdroid` on macOS.
 
 ## Security
 

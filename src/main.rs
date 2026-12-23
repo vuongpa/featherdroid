@@ -5,27 +5,26 @@ use std::process::ExitCode;
 
 use featherdroid::app::App;
 use featherdroid::cli::{Command, UsageError, parse, usage};
-use featherdroid::emulator::engine::{EmulatorEngine, ShutdownPolicy};
-use featherdroid::emulator::provision::EmulatorProvision;
-use featherdroid::emulator::sdk::Locations;
 use featherdroid::engine::Engine;
 use featherdroid::provision::Provision;
 use featherdroid::redroid::engine::RedroidEngine;
 use featherdroid::redroid::provision::RedroidProvision;
 use featherdroid::shell::{ProcessShell, Shell};
 use featherdroid::up::BootPolicy;
+use featherdroid::vm::engine::VmEngine;
+use featherdroid::vm::provision::VmProvision;
+use featherdroid::vm::shell::VmShell;
 
 const USAGE_EXIT_CODE: u8 = 2;
 
 fn main() -> ExitCode {
+    let shell = ProcessShell;
     if cfg!(target_os = "macos") {
-        let locations = Locations::resolve(|name| env::var_os(name));
-        let shell = ProcessShell::with_extra_path(&locations.platform_tools());
-        let engine = EmulatorEngine::new(&shell, &locations, ShutdownPolicy::default());
-        let provision = EmulatorProvision::new(&shell, &locations);
+        let guest = VmShell::new(&shell);
+        let engine = VmEngine::new(&shell, &guest);
+        let provision = VmProvision::new(&shell, &guest);
         run(&shell, &engine, &provision)
     } else {
-        let shell = ProcessShell::default();
         let root = Path::new("/");
         let engine = RedroidEngine::new(&shell, root);
         let provision = RedroidProvision::new(&shell, root);

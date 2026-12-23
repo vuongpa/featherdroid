@@ -45,8 +45,10 @@ impl<'a> Device<'a> {
         }
     }
 
-    pub fn set_property(&self, name: &str, value: &str) -> Result<(), Failure> {
-        self.adb(&["shell", "setprop", name, value])?;
+    pub fn run_shell(&self, command: &[&str]) -> Result<(), Failure> {
+        let mut args = vec!["shell"];
+        args.extend(command);
+        self.adb(&args)?;
         Ok(())
     }
 

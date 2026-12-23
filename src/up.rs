@@ -41,8 +41,8 @@ pub fn up(
     ensure_running(engine)?;
     let device = Device::new(shell, engine.adb_serial()?);
     wait_for_boot(engine, &device, policy)?;
-    for (name, value) in engine.boot_properties() {
-        device.set_property(name, value)?;
+    for command in engine.boot_commands() {
+        device.run_shell(command)?;
     }
     device.disable_animations()?;
     println!(
