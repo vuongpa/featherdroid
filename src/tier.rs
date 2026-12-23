@@ -6,6 +6,7 @@ pub enum Tier {
     Lite,
     Standard,
     Full,
+    Game,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,6 +50,14 @@ const FULL: Profile = Profile {
     memory_limit: None,
 };
 
+const GAME: Profile = Profile {
+    width: 960,
+    height: 540,
+    dpi: 160,
+    fps: 60,
+    memory_limit: Some(3072),
+};
+
 impl Tier {
     pub fn of(host: &Host) -> Tier {
         if host.mem_mb < 5500 || host.cores <= 2 {
@@ -61,9 +70,15 @@ impl Tier {
     }
 
     pub fn parse(name: &str) -> Option<Tier> {
-        [Tier::Test, Tier::Lite, Tier::Standard, Tier::Full]
-            .into_iter()
-            .find(|tier| tier.name() == name)
+        [
+            Tier::Test,
+            Tier::Lite,
+            Tier::Standard,
+            Tier::Full,
+            Tier::Game,
+        ]
+        .into_iter()
+        .find(|tier| tier.name() == name)
     }
 
     pub fn name(self) -> &'static str {
@@ -72,6 +87,7 @@ impl Tier {
             Tier::Lite => "lite",
             Tier::Standard => "standard",
             Tier::Full => "full",
+            Tier::Game => "game",
         }
     }
 
@@ -81,6 +97,7 @@ impl Tier {
             Tier::Lite => LITE,
             Tier::Standard => STANDARD,
             Tier::Full => FULL,
+            Tier::Game => GAME,
         }
     }
 }
@@ -117,6 +134,19 @@ mod tests {
 
         assert_eq!(profile.width * 160 / profile.dpi, 360);
         assert_eq!(profile.height * 160 / profile.dpi, 640);
+    }
+
+    #[test]
+    fn the_game_tier_is_landscape_and_chosen_by_name() {
+        let profile = Tier::Game.profile();
+
+        assert_eq!(Tier::parse("game"), Some(Tier::Game));
+        assert!(profile.width > profile.height);
+        assert_eq!(
+            (profile.width, profile.height, profile.dpi),
+            (960, 540, 160)
+        );
+        assert_eq!((profile.fps, profile.memory_limit), (60, Some(3072)));
     }
 
     #[test]

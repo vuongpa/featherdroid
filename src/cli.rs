@@ -4,7 +4,7 @@ pub const USAGE: &str = "Usage: featherdroid <command>
 
   doctor                 check whether this machine is ready
   setup                  load the binder module (needs sudo)
-  up [--tier test|lite|standard|full] [--image <image>] [--port <port>]
+  up [--tier test|lite|standard|full|game] [--image <image>] [--port <port>]
                          start Android
   screen                 open the Android screen with scrcpy
   install <apk>          install an APK file
@@ -91,7 +91,7 @@ fn parse_up(rest: &[String]) -> Result<Command, UsageError> {
 fn parse_tier(value: &str) -> Result<Tier, UsageError> {
     Tier::parse(value).ok_or_else(|| {
         UsageError(format!(
-            "Invalid tier: {value} (choose test, lite, standard or full)"
+            "Invalid tier: {value} (choose test, lite, standard, full or game)"
         ))
     })
 }
