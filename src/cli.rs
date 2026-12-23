@@ -14,6 +14,7 @@ pub const USAGE: &str = "Usage: featherdroid <command> [--engine redroid|emulato
   install <apk>          install an APK file
   status                 show the current state
   down                   shut Android down and keep its data
+  app                    create a macOS app in ~/Applications that runs up
   help                   show this help
 
 The engine is emulator on macOS and redroid on Linux unless --engine says otherwise.";
@@ -21,6 +22,7 @@ The engine is emulator on macOS and redroid on Linux unless --engine says otherw
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Command {
     Help,
+    App,
     Android {
         engine: Option<EngineKind>,
         action: Action,
@@ -55,6 +57,9 @@ pub fn parse(args: &[String]) -> Result<Command, UsageError> {
     };
     if matches!(name.as_str(), "help" | "--help" | "-h") {
         return bare(Command::Help, rest);
+    }
+    if name == "app" {
+        return bare(Command::App, rest);
     }
     let (engine, rest) = take_engine(rest)?;
     let action = match name.as_str() {
@@ -229,12 +234,18 @@ mod tests {
             "up --engine",
             "up --engine qemu",
             "help --engine emulator",
+            "app --engine emulator",
             "install",
             "install a.apk b.apk",
             "install -r",
         ] {
             assert!(parse_line(line).is_err(), "{line}");
         }
+    }
+
+    #[test]
+    fn app_takes_no_options() {
+        assert_eq!(parse_line("app"), Ok(Command::App));
     }
 
     #[test]

@@ -1,6 +1,7 @@
 pub mod app;
 pub mod avd;
 pub mod binder;
+pub mod bundle;
 pub mod cli;
 pub mod device;
 pub mod doctor;

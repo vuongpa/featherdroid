@@ -6,6 +6,7 @@ use std::time::Duration;
 
 use featherdroid::app::App;
 use featherdroid::avd::Avd;
+use featherdroid::bundle::AppBundle;
 use featherdroid::cli::{Action, Command, USAGE, UsageError, parse};
 use featherdroid::emulator::{EmulatorEngine, Installation, abi_for};
 use featherdroid::engine::{Backend, EngineKind};
@@ -47,8 +48,17 @@ fn run(command: Command) -> Result<(), Failure> {
             println!("{USAGE}");
             Ok(())
         }
+        Command::App => create_app(),
         Command::Android { engine, action } => run_android(engine, action),
     }
+}
+
+fn create_app() -> Result<(), Failure> {
+    let binary = env::current_exe()
+        .map_err(|error| Failure(format!("Could not locate this program: {error}")))?;
+    let bundle = AppBundle::in_home(&home_directory()?, binary);
+    println!("Created {}", bundle.install(Os::current())?.display());
+    Ok(())
 }
 
 fn run_android(engine: Option<EngineKind>, action: Action) -> Result<(), Failure> {
