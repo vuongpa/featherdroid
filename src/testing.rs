@@ -252,6 +252,9 @@ impl FakeEmulator {
         if call.ends_with("emu kill") && self.obeys_quit.get() || call.starts_with("kill ") {
             self.die();
         }
+        if call.contains("pm disable-user") && call.contains("youtube") {
+            return fail("java.lang.IllegalArgumentException: Unknown package");
+        }
         if call.contains("avdmanager create avd") {
             let config = self.root.join(AVD_CONFIG);
             fs::create_dir_all(config.parent().unwrap())?;

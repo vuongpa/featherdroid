@@ -97,6 +97,13 @@ impl<'a> EmulatorEngine<'a> {
         }
     }
 
+    fn scrcpy_install(&self) -> &'static str {
+        match self.os {
+            Os::MacOs => "brew install scrcpy",
+            Os::Linux => "sudo apt install scrcpy",
+        }
+    }
+
     fn command(&self, name: &str) -> String {
         if EngineKind::default_for(self.os) == EngineKind::Emulator {
             format!("featherdroid {name}")
@@ -332,10 +339,7 @@ impl Engine for EmulatorEngine<'_> {
         }
         Ok(Screen::Mirror {
             device: self.device()?,
-            install_hint: match self.os {
-                Os::MacOs => "brew install scrcpy",
-                Os::Linux => "sudo apt install scrcpy",
-            },
+            install_hint: self.scrcpy_install(),
         })
     }
 
@@ -387,14 +391,10 @@ impl Provision for EmulatorEngine<'_> {
     }
 
     fn extras(&self) -> Vec<Check> {
-        let install = match self.os {
-            Os::MacOs => "brew install scrcpy",
-            Os::Linux => "sudo apt install scrcpy",
-        };
         vec![Check {
             name: "scrcpy",
             required: false,
-            outcome: program_version(self.shell, "scrcpy", "--version", install),
+            outcome: program_version(self.shell, "scrcpy", "--version", self.scrcpy_install()),
         }]
     }
 
@@ -526,7 +526,7 @@ mod tests {
         let engine = mac.engine(&shell);
         engine.start(&host(), &game()).unwrap();
         mac.emulator
-            .replace_with("/usr/bin/vim notes-avd featherdroid");
+            .replace_with("qemu-system-aarch64 -avd Pixel_8 -port 5580");
 
         assert_eq!(engine.status().unwrap(), Status::Exited);
         assert!(!engine.stop().unwrap());
