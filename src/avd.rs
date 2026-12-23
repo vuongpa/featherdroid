@@ -139,16 +139,16 @@ mod tests {
             &lines[..4],
             [
                 "image.sysdir.1=system-images/x/",
-                "hw.lcd.width=960",
+                "hw.lcd.width=640",
                 "hw.audioOutput=no",
                 "PlayStore.enabled=true",
             ]
         );
         for expected in [
-            "hw.lcd.height=540",
-            "hw.lcd.density=160",
+            "hw.lcd.height=360",
+            "hw.lcd.density=120",
             "hw.initialOrientation=landscape",
-            "skin.name=960x540",
+            "skin.name=640x360",
             "skin.path=_no_skin",
             "showDeviceFrame=no",
             "hw.audioInput=no",
@@ -156,7 +156,7 @@ mod tests {
             "hw.camera.front=none",
             "hw.gps=no",
             "hw.sensors.proximity=no",
-            "hw.ramSize=3072",
+            "hw.ramSize=2048",
             "hw.cpu.ncore=4",
             "hw.keyboard=yes",
             "disk.dataPartition.size=8G",

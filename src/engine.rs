@@ -3,7 +3,7 @@ use crate::doctor::Check;
 use crate::failure::Failure;
 use crate::host::Host;
 use crate::os::Os;
-use crate::tier::Tier;
+use crate::tier::{Profile, Tier};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EngineKind {
@@ -34,6 +34,17 @@ pub struct LaunchSpec {
     pub image: Option<String>,
     pub port: Option<u16>,
     pub headless: bool,
+    pub memory: Option<u32>,
+}
+
+impl LaunchSpec {
+    pub fn profile(&self) -> Profile {
+        let profile = self.tier.profile();
+        Profile {
+            memory_limit: self.memory.or(profile.memory_limit),
+            ..profile
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

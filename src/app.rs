@@ -67,6 +67,7 @@ impl<'a> App<'a> {
             image: options.image,
             port: options.port,
             headless: options.headless,
+            memory: options.memory,
         };
         up(self.engine, &host, &spec, self.boot)
     }
@@ -354,7 +355,7 @@ mod tests {
 
         run_on_mac(&mac, &shell, PATIENT, Action::Up(UpOptions::default())).unwrap();
 
-        assert!(mac.config().contains("hw.lcd.width=960\n"));
+        assert!(mac.config().contains("hw.lcd.width=640\n"));
         let adb = format!("{}/platform-tools/adb -s emulator-5580", mac.sdk_root());
         assert_eq!(
             shell

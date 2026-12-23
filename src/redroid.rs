@@ -5,7 +5,7 @@ use crate::engine::{Engine, LaunchSpec, Provision, Screen, Started, Status, Word
 use crate::failure::Failure;
 use crate::host::Host;
 use crate::shell::Shell;
-use crate::tier::Tier;
+use crate::tier::{Profile, Tier};
 
 pub const DEFAULT_IMAGE: &str = "redroid/redroid:12.0.0_64only-latest";
 pub const DEFAULT_PORT: u16 = 5599;
@@ -47,7 +47,7 @@ impl GpuMode {
 struct ContainerSpec<'a> {
     image: &'a str,
     port: u16,
-    tier: Tier,
+    profile: Profile,
     gpu: GpuMode,
     memfd: bool,
 }
@@ -57,14 +57,14 @@ impl<'a> ContainerSpec<'a> {
         ContainerSpec {
             image: spec.image.as_deref().unwrap_or(DEFAULT_IMAGE),
             port: spec.port.unwrap_or(DEFAULT_PORT),
-            tier: spec.tier,
+            profile: spec.profile(),
             gpu: GpuMode::of(host),
             memfd: !host.ashmem,
         }
     }
 
     fn run_args(&self) -> Vec<String> {
-        let profile = self.tier.profile();
+        let profile = self.profile;
         let publish = format!("127.0.0.1:{}:{ADB_CONTAINER_PORT}", self.port);
         let mut args: Vec<String> = [
             "run",
@@ -311,6 +311,7 @@ mod tests {
             image: None,
             port,
             headless: false,
+            memory: None,
         }
     }
 

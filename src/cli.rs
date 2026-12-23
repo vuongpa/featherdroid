@@ -1,12 +1,14 @@
 use crate::engine::EngineKind;
 use crate::tier::Tier;
 
+const MINIMUM_MEMORY_MB: u32 = 1024;
+
 pub const USAGE: &str = "Usage: featherdroid <command> [--engine redroid|emulator]
 
   doctor                 check whether this machine is ready
   setup                  prepare this machine
                          (redroid: load binder with sudo, emulator: download Android)
-  up [--tier test|lite|standard|full|game]
+  up [--tier test|lite|standard|full|game] [--memory <MB>]
      [--image <image>] [--port <port>]     redroid only
      [--headless]                          emulator only
                          start Android
@@ -46,6 +48,7 @@ pub struct UpOptions {
     pub image: Option<String>,
     pub port: Option<u16>,
     pub headless: bool,
+    pub memory: Option<u32>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -120,7 +123,7 @@ fn parse_up(rest: &[String]) -> Result<Action, UsageError> {
             options.headless = true;
             continue;
         }
-        if !matches!(flag.as_str(), "--tier" | "--image" | "--port") {
+        if !matches!(flag.as_str(), "--tier" | "--image" | "--port" | "--memory") {
             return Err(unexpected(flag));
         }
         let value = args
@@ -130,6 +133,7 @@ fn parse_up(rest: &[String]) -> Result<Action, UsageError> {
         match flag.as_str() {
             "--tier" => options.tier = Some(parse_tier(value)?),
             "--image" => options.image = Some(value.clone()),
+            "--memory" => options.memory = Some(parse_memory(value)?),
             _ => options.port = Some(parse_port(value)?),
         }
     }
@@ -150,6 +154,18 @@ fn parse_port(value: &str) -> Result<u16, UsageError> {
         .ok()
         .filter(|port| *port != 0)
         .ok_or_else(|| UsageError(format!("Invalid port: {value}")))
+}
+
+fn parse_memory(value: &str) -> Result<u32, UsageError> {
+    value
+        .parse()
+        .ok()
+        .filter(|megabytes| *megabytes >= MINIMUM_MEMORY_MB)
+        .ok_or_else(|| {
+            UsageError(format!(
+                "Invalid memory: {value} (give {MINIMUM_MEMORY_MB} MB or more)"
+            ))
+        })
 }
 
 fn unexpected(arg: &str) -> UsageError {
@@ -181,7 +197,7 @@ mod tests {
     fn up_accepts_every_option() {
         assert_eq!(
             parse_line(
-                "up --port 6000 --tier full --engine emulator --headless --image redroid/redroid:13.0.0-latest"
+                "up --port 6000 --tier full --engine emulator --headless --memory 3072 --image redroid/redroid:13.0.0-latest"
             ),
             android(
                 Some(EngineKind::Emulator),
@@ -190,6 +206,7 @@ mod tests {
                     image: Some("redroid/redroid:13.0.0-latest".into()),
                     port: Some(6000),
                     headless: true,
+                    memory: Some(3072),
                 })
             )
         );

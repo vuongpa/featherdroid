@@ -51,11 +51,11 @@ const FULL: Profile = Profile {
 };
 
 const GAME: Profile = Profile {
-    width: 960,
-    height: 540,
-    dpi: 160,
-    fps: 60,
-    memory_limit: Some(3072),
+    width: 640,
+    height: 360,
+    dpi: 120,
+    fps: 30,
+    memory_limit: Some(2048),
 };
 
 impl Tier {
@@ -144,9 +144,9 @@ mod tests {
         assert!(profile.width > profile.height);
         assert_eq!(
             (profile.width, profile.height, profile.dpi),
-            (960, 540, 160)
+            (640, 360, 120)
         );
-        assert_eq!((profile.fps, profile.memory_limit), (60, Some(3072)));
+        assert_eq!((profile.fps, profile.memory_limit), (30, Some(2048)));
     }
 
     #[test]

@@ -20,7 +20,7 @@ const DEVICE_PROFILE: &str = "pixel";
 const IDENTITY: &[[&str; 2]] = &[["-avd", AVD_NAME], ["-port", CONSOLE_PORT]];
 const HEADLESS_FLAG: &str = "-no-window";
 
-const BLOAT_PACKAGES: [&str; 12] = [
+const BLOAT_PACKAGES: [&str; 44] = [
     "com.google.android.youtube",
     "com.google.android.apps.youtube.music",
     "com.google.android.apps.maps",
@@ -33,6 +33,38 @@ const BLOAT_PACKAGES: [&str; 12] = [
     "com.google.android.calendar",
     "com.google.android.apps.wellbeing",
     "com.google.android.googlequicksearchbox",
+    "com.google.android.apps.tachyon",
+    "com.google.android.projection.gearhead",
+    "com.android.bluetooth",
+    "com.google.android.ims",
+    "com.android.service.ims",
+    "com.android.service.ims.presence",
+    "com.google.android.apps.wallpaper",
+    "com.google.android.apps.wallpaper.nexus",
+    "com.breel.wallpapers18",
+    "com.android.wallpaper.livepicker",
+    "com.android.dreams.basic",
+    "com.android.egg",
+    "com.android.dialer",
+    "com.android.contacts",
+    "com.android.camera2",
+    "com.google.android.deskclock",
+    "com.android.printspooler",
+    "com.google.android.printservice.recommendation",
+    "com.android.bips",
+    "com.google.android.tts",
+    "com.google.android.markup",
+    "com.google.android.feedback",
+    "com.google.android.soundpicker",
+    "com.android.musicfx",
+    "com.google.android.apps.restore",
+    "com.google.android.apps.pixelmigrate",
+    "com.android.stk",
+    "com.android.emergency",
+    "com.android.cellbroadcastreceiver",
+    "com.google.android.cellbroadcastreceiver",
+    "com.android.traceur",
+    "org.chromium.webview_shell",
 ];
 
 const WORDING: Wording = Wording {
@@ -155,6 +187,7 @@ impl<'a> EmulatorEngine<'a> {
             "-no-passive-gps",
             "-gpu",
             self.graphics(host),
+            "-no-sim",
             "-memory",
             &memory,
             "-cores",
@@ -278,7 +311,7 @@ impl Engine for EmulatorEngine<'_> {
                 self.command("setup")
             )));
         }
-        let profile = spec.tier.profile();
+        let profile = spec.profile();
         self.avd.configure(&profile, vcpus(host.cores))?;
         let adb = self.sdk.adb().display().to_string();
         self.shell.run(&adb, &["start-server"])?;
@@ -425,7 +458,7 @@ mod tests {
 
     const EMULATOR_ARGS: &str = "-avd featherdroid -port 5580 -no-audio -no-boot-anim \
         -camera-back none -camera-front none -no-metrics -no-location-ui -no-passive-gps \
-        -gpu host -memory 3072 -cores 4";
+        -gpu host -no-sim -memory 2048 -cores 4";
 
     fn game() -> LaunchSpec {
         LaunchSpec {
@@ -433,6 +466,7 @@ mod tests {
             image: None,
             port: None,
             headless: false,
+            memory: None,
         }
     }
 
@@ -472,7 +506,7 @@ mod tests {
             )]
         );
         assert!(mac.config().contains("hw.cpu.ncore=4\n"));
-        assert!(mac.config().contains("hw.lcd.width=960\n"));
+        assert!(mac.config().contains("hw.lcd.width=640\n"));
     }
 
     #[test]

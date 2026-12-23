@@ -26,9 +26,11 @@ featherdroid app
 ```
 
 - `setup` downloads the emulator and an Android 11 image with Google Play (several GB) and creates the `featherdroid` virtual device. Accept the licenses when asked.
-- `up` starts a 960x540 landscape screen, 60 fps, 3072 MB of RAM and 2 to 4 cores, with no audio, camera, GPS or sensors. It turns off animations and disables bundled apps you do not need (YouTube, Maps, Photos, Gmail and similar). Play Store, Play services, Chrome, the keyboard and the launcher stay.
+- `up` starts a 640x360 landscape screen capped at 30 fps, with 2048 MB of RAM and 2 to 4 cores, and no audio, camera, GPS, sensors or SIM card. It turns off animations and disables what a game does not use (YouTube, Maps, Photos, Gmail, Meet, Android Auto, Bluetooth, IMS calling, printing, speech, live wallpapers and similar). Play Store, Play services, Chrome, the keyboard and the launcher stay.
 - `app` creates `~/Applications/Featherdroid.app`, which runs `up` when you open it. Its output goes to `~/.local/share/featherdroid/launcher.log`. Run `app` again if you move the `featherdroid` binary. The app does not see variables from your shell, such as `ANDROID_HOME`.
 - `down` saves a snapshot, so the next `up` starts faster.
+- If a game closes on its own or does not load, run `featherdroid down` and then `featherdroid up --memory 3072`. The app from `app` uses the default 2048 MB.
+- The small screen is stretched to the window on a Retina display, so it looks soft. Use `up --tier standard` for a sharper portrait screen.
 
 `featherdroid` looks for the Android SDK in `$ANDROID_HOME`, then `/opt/homebrew/share/android-commandlinetools`, `~/Library/Android/sdk` and `~/Android/Sdk`.
 
@@ -89,6 +91,7 @@ featherdroid down
 | `setup` | redroid: loads `binder_linux` now and on every boot (uses sudo and prints each command before running it). emulator: downloads Android and creates the virtual device |
 | `up` | Starts Android, waits for it to boot, turns off animations |
 | `up --tier test\|lite\|standard\|full\|game` | Picks a tier yourself |
+| `up --memory <MB>` | Gives Android more or less memory than the tier does (1024 or more) |
 | `up --image <image>` | redroid only: uses another image (default `redroid/redroid:12.0.0_64only-latest`) |
 | `up --port <port>` | redroid only: ADB port on `127.0.0.1` (default 5599) |
 | `up --headless` | emulator only: starts without a window |
@@ -98,7 +101,7 @@ featherdroid down
 | `app` | macOS only: creates the app in `~/Applications` |
 | `down` | Shuts Android down and keeps its data |
 
-If Android is already running, `up` reuses it. To change `--tier`, `--image`, `--port` or `--headless`, run `featherdroid down` first.
+If Android is already running, `up` reuses it. To change `--tier`, `--memory`, `--image`, `--port` or `--headless`, run `featherdroid down` first.
 
 The emulator engine also runs on Linux with `--engine emulator`. It uses the emulator ADB port `emulator-5580`.
 
@@ -110,7 +113,7 @@ The emulator engine also runs on Linux with `--engine emulator`. It uses the emu
 | lite | under 5500 MB of RAM, or 2 cores or fewer | 540x960, 240 dpi | 24 | 2048 MB |
 | standard | under 12000 MB of RAM | 720x1280, 320 dpi | 30 | 3072 MB |
 | full | everything else | 1080x1920, 420 dpi | 60 | none |
-| game | default for the emulator engine | 960x540 landscape, 160 dpi | 60 | 3072 MB |
+| game | default for the emulator engine | 640x360 landscape, 120 dpi | 30 | 2048 MB |
 
 The emulator engine gives Android between 2 and 4 cores (host cores minus 2), and 4096 MB for the `full` tier. On Linux it uses host graphics only with the drivers below; on macOS it always does.
 
@@ -118,7 +121,20 @@ Hardware graphics are used only with the `i915`, `xe`, `amdgpu` and `virtio_gpu`
 
 ## Measurements
 
-These are redroid numbers. The emulator engine has not been measured.
+### Emulator engine, `game` tier
+
+Linux host with 36 threads, Android 11 x86_64 image, headless, software rendering. Each value is the mean of two runs, taken four minutes after a cold boot. It has not been measured on a Mac.
+
+| What | 960x540, 60 fps, 3072 MB | 640x360, 30 fps, 2048 MB (current) |
+| --- | --- | --- |
+| Cold boot | 49 s | 40 s |
+| Host memory used by the emulator | 4.4 GB | 3.1 GB |
+| Host CPU while scrolling | 4.3 cores | 1.5 cores |
+| Memory free inside Android | 2.0 GB of 2.9 GB | 1.1 GB of 1.9 GB |
+
+The next boot from the saved snapshot took 5 s. Disabling more apps did not change memory or CPU by more than the spread between runs.
+
+### redroid engine
 
 Ubuntu 24.04 virtual machine, 2 Xeon cores, 4 GB of RAM, SSD, no GPU, `lite` tier, 64-bit redroid Android 12:
 
