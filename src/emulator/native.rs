@@ -49,7 +49,7 @@ impl<'a> NativeDialogs<'a> {
     pub fn report(&self, failure: &Failure, log: &Path) {
         self.close();
         let message = format!(
-            "Featherdroid could not start.\n\n{}\n\nLog: {}",
+            "Featherdroid ran into a problem.\n\n{}\n\nLog: {}",
             shortened(&failure.0),
             log.display()
         );

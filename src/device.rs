@@ -9,6 +9,8 @@ const ANIMATION_SETTINGS: [&str; 3] = [
     "animator_duration_scale",
 ];
 
+const SCREENSHOT: &str = "/data/local/tmp/featherdroid-screenshot.png";
+
 const MIRROR_FLAGS: [&str; 5] = ["--window-title", "featherdroid", "-b", "4M", "--no-mipmaps"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,6 +60,16 @@ impl<'a> Device<'a> {
             Ok(_) => Boot::Booting,
             Err(_) => Boot::Unreachable,
         }
+    }
+
+    pub fn press(&self, keycode: u32) -> Result<(), Failure> {
+        self.run_shell(&["input", "keyevent", &keycode.to_string()])
+    }
+
+    pub fn screenshot(&self, file: &str) -> Result<(), Failure> {
+        self.run_shell(&["screencap", "-p", SCREENSHOT])?;
+        self.adb(&["pull", SCREENSHOT, file])?;
+        self.run_shell(&["rm", SCREENSHOT])
     }
 
     pub fn disable_animations(&self) -> Result<(), Failure> {

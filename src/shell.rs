@@ -1,9 +1,11 @@
 use std::fs::{self, File};
-use std::io;
+use std::io::{self, BufRead, BufReader};
 use std::os::unix::process::CommandExt;
 use std::path::Path;
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
+use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
 use std::thread;
+use std::time::Duration;
 
 use crate::failure::Failure;
 
@@ -14,12 +16,27 @@ pub struct Output {
     pub stderr: String,
 }
 
+#[derive(Debug, PartialEq, Eq)]
+pub enum Heard {
+    Line(String),
+    Silence,
+    Closed,
+}
+
+pub trait Conversation {
+    fn hear(&mut self, wait: Duration) -> Heard;
+
+    fn finish(&mut self) -> bool;
+}
+
 pub trait Shell {
     fn capture(&self, program: &str, args: &[&str]) -> io::Result<Output>;
 
     fn attach(&self, program: &str, args: &[&str]) -> io::Result<bool>;
 
     fn spawn(&self, program: &str, args: &[&str], log: &Path) -> io::Result<u32>;
+
+    fn converse(&self, program: &str, args: &[&str]) -> io::Result<Box<dyn Conversation>>;
 
     fn run(&self, program: &str, args: &[&str]) -> Result<String, Failure> {
         let output = self
@@ -103,5 +120,99 @@ impl Shell for ProcessShell {
         let pid = child.id();
         thread::spawn(move || child.wait());
         Ok(pid)
+    }
+
+    fn converse(&self, program: &str, args: &[&str]) -> io::Result<Box<dyn Conversation>> {
+        let mut child = Command::new(program)
+            .args(args)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .spawn()?;
+        let output = child.stdout.take().ok_or(io::ErrorKind::BrokenPipe)?;
+        let (sender, lines) = mpsc::channel();
+        thread::spawn(move || {
+            for line in BufReader::new(output).lines().map_while(Result::ok) {
+                if sender.send(line).is_err() {
+                    break;
+                }
+            }
+        });
+        Ok(Box::new(ChildConversation {
+            child,
+            lines,
+            closed: false,
+        }))
+    }
+}
+
+struct ChildConversation {
+    child: Child,
+    lines: Receiver<String>,
+    closed: bool,
+}
+
+impl Conversation for ChildConversation {
+    fn hear(&mut self, wait: Duration) -> Heard {
+        match self.lines.recv_timeout(wait) {
+            Ok(line) => Heard::Line(line),
+            Err(RecvTimeoutError::Timeout) => Heard::Silence,
+            Err(RecvTimeoutError::Disconnected) => {
+                self.closed = true;
+                Heard::Closed
+            }
+        }
+    }
+
+    fn finish(&mut self) -> bool {
+        if !self.closed {
+            let _ = self.child.kill();
+        }
+        self.child.wait().is_ok_and(|status| status.success())
+    }
+}
+
+impl Drop for ChildConversation {
+    fn drop(&mut self) {
+        if let Ok(None) = self.child.try_wait() {
+            let _ = self.child.kill();
+            let _ = self.child.wait();
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const PATIENCE: Duration = Duration::from_secs(10);
+
+    fn script(text: &str) -> Box<dyn Conversation> {
+        ProcessShell.converse("sh", &["-c", text]).unwrap()
+    }
+
+    #[test]
+    fn a_child_is_heard_line_by_line_until_it_exits() {
+        let mut child = script("echo one; echo two");
+
+        assert_eq!(child.hear(PATIENCE), Heard::Line("one".into()));
+        assert_eq!(child.hear(PATIENCE), Heard::Line("two".into()));
+        assert_eq!(child.hear(PATIENCE), Heard::Closed);
+        assert!(child.finish());
+    }
+
+    #[test]
+    fn a_child_that_fails_is_told_apart() {
+        let mut child = script("exit 3");
+
+        assert_eq!(child.hear(PATIENCE), Heard::Closed);
+        assert!(!child.finish());
+    }
+
+    #[test]
+    fn a_quiet_child_is_killed_when_finished_with() {
+        let mut child = script("exec sleep 60");
+
+        assert_eq!(child.hear(Duration::ZERO), Heard::Silence);
+        assert!(!child.finish());
     }
 }

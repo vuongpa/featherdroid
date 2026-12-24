@@ -2,7 +2,7 @@ use std::io;
 use std::path::Path;
 
 use crate::emulator::sdk::AndroidSdk;
-use crate::shell::{Output, Shell};
+use crate::shell::{Conversation, Output, Shell};
 
 pub struct SdkShell<'a> {
     host: &'a dyn Shell,
@@ -33,5 +33,9 @@ impl Shell for SdkShell<'_> {
 
     fn spawn(&self, program: &str, args: &[&str], log: &Path) -> io::Result<u32> {
         self.host.spawn(self.program(program), args, log)
+    }
+
+    fn converse(&self, program: &str, args: &[&str]) -> io::Result<Box<dyn Conversation>> {
+        self.host.converse(self.program(program), args)
     }
 }

@@ -1,7 +1,7 @@
 use std::io;
 use std::path::Path;
 
-use crate::shell::{Output, Shell};
+use crate::shell::{Conversation, Output, Shell};
 use crate::vm::VM;
 
 pub struct VmShell<'a> {
@@ -25,6 +25,10 @@ impl Shell for VmShell<'_> {
 
     fn spawn(&self, program: &str, args: &[&str], log: &Path) -> io::Result<u32> {
         self.host.spawn("limactl", &inside(program, args), log)
+    }
+
+    fn converse(&self, program: &str, args: &[&str]) -> io::Result<Box<dyn Conversation>> {
+        self.host.converse("limactl", &inside(program, args))
     }
 }
 

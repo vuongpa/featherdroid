@@ -4,8 +4,10 @@ use crate::emulator::avd::Avd;
 use crate::emulator::sdk::AndroidSdk;
 
 pub mod avd;
+pub mod console;
 pub mod engine;
 pub mod frontend;
+pub mod input;
 pub mod installer;
 pub mod launch;
 pub mod native;
@@ -16,6 +18,7 @@ pub mod sdk;
 pub mod shell;
 pub mod terminal;
 pub mod trim;
+pub mod window;
 
 #[derive(Debug, Clone)]
 pub struct Installation {

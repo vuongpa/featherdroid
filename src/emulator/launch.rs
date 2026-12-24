@@ -10,13 +10,7 @@ use crate::provision::Provision;
 use crate::tier::Tier;
 
 const STARTING: &str = "Starting Android. The first start takes a few minutes.";
-
-const GAME_UP: Command = Command::Up {
-    tier: Some(Tier::Game),
-    image: None,
-    port: None,
-    memory: None,
-};
+const VIEWER: &str = "featherdroid-viewer";
 
 pub fn opened_as_app(executable: &Path, args: &[OsString]) -> bool {
     let only_finder_arguments = args
@@ -36,20 +30,36 @@ pub fn bundled_icon(executable: &Path) -> Option<PathBuf> {
     icon.is_file().then_some(icon)
 }
 
-pub fn launch(
+pub fn bundled_viewer(executable: &Path) -> Option<PathBuf> {
+    let viewer = executable.parent()?.join(VIEWER);
+    viewer.is_file().then_some(viewer)
+}
+
+pub fn in_emulator_window(
     app: &App<'_>,
+    dialogs: &NativeDialogs<'_>,
+    memory: Option<u32>,
+) -> Result<(), Failure> {
+    dialogs.progress(&Step::untimed(STARTING));
+    app.run(Command::Up {
+        tier: Some(Tier::Game),
+        image: None,
+        port: None,
+        memory,
+    })
+}
+
+pub fn launch(
     provision: &dyn Provision,
     dialogs: &NativeDialogs<'_>,
     log: &Path,
+    play: impl FnOnce() -> Result<(), Failure>,
 ) -> Result<(), Failure> {
     let prepared = provision.setup();
     if prepared.is_err() && dialogs.cancelled() {
         return prepared;
     }
-    let outcome = prepared.and_then(|()| {
-        dialogs.progress(&Step::untimed(STARTING));
-        app.run(GAME_UP)
-    });
+    let outcome = prepared.and_then(|()| play());
     dialogs.close();
     if let Err(failure) = &outcome {
         dialogs.report(failure, log);
@@ -75,7 +85,12 @@ mod tests {
             interval: Duration::ZERO,
         };
         let app = App::new(shell, &engine, &provision, boot);
-        launch(&app, &provision, &dialogs, Path::new("/logs/launcher.log"))
+        launch(
+            &provision,
+            &dialogs,
+            Path::new("/logs/launcher.log"),
+            || in_emulator_window(&app, &dialogs, None),
+        )
     }
 
     fn position(calls: &[String], needle: &str) -> usize {
