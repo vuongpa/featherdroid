@@ -1,3 +1,5 @@
+use std::net::{IpAddr, Ipv4Addr, SocketAddr};
+use std::path::{Path, PathBuf};
 use std::thread;
 use std::time::Instant;
 
@@ -14,6 +16,10 @@ use crate::up::BootPolicy;
 const SERIAL: &str = "emulator-5580";
 const CONSOLE_PORT: &str = "5580";
 const IDENTITY: &[[&str; 2]] = &[["-avd", AVD_NAME], ["-port", CONSOLE_PORT]];
+const SHARE_SCREEN: &str = "-share-vid";
+const STAY_IN_BACKGROUND: &str = "QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1";
+pub const SHARED_SCREEN: &str = "videmulator5580";
+pub const CONSOLE_ADDRESS: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 5580);
 const NOT_RUNNING: &str = "Android is not running. Start it with: featherdroid up --game";
 
 static WORDING: Wording = Wording {
@@ -36,6 +42,7 @@ pub struct EmulatorEngine<'a> {
     installation: Installation,
     process: TrackedProcess<'a>,
     shutdown: BootPolicy,
+    viewer: Option<PathBuf>,
 }
 
 impl<'a> EmulatorEngine<'a> {
@@ -50,7 +57,21 @@ impl<'a> EmulatorEngine<'a> {
             installation,
             process: TrackedProcess::new(shell, state, "emulator", IDENTITY),
             shutdown,
+            viewer: None,
         }
+    }
+
+    pub fn sharing_screen(mut self, viewer: &Path) -> EmulatorEngine<'a> {
+        self.viewer = Some(viewer.to_path_buf());
+        self
+    }
+
+    fn discard_stale_screen(&self) -> Result<(), Failure> {
+        if let Some(viewer) = &self.viewer {
+            let viewer = viewer.display().to_string();
+            self.shell.run(&viewer, &["--discard", SHARED_SCREEN])?;
+        }
+        Ok(())
     }
 
     fn launch(&self, profile: &Profile, cores: usize) -> Result<(), Failure> {
@@ -73,6 +94,9 @@ impl<'a> EmulatorEngine<'a> {
             "auto"
         };
         let mut args: Vec<&str> = environment.iter().map(String::as_str).collect();
+        if self.viewer.is_some() && self.installation.mac {
+            args.push(STAY_IN_BACKGROUND);
+        }
         args.extend([
             emulator.as_str(),
             "-avd",
@@ -96,6 +120,14 @@ impl<'a> EmulatorEngine<'a> {
             "-cores",
             &cores,
         ]);
+        if self.viewer.is_some() {
+            let hidden = if self.installation.mac {
+                "-qt-hide-window"
+            } else {
+                "-no-window"
+            };
+            args.extend([hidden, SHARE_SCREEN]);
+        }
         self.process.launch("env", &args)
     }
 
@@ -116,7 +148,10 @@ impl<'a> EmulatorEngine<'a> {
 impl Engine for EmulatorEngine<'_> {
     fn start(&self, spec: &LaunchSpec) -> Result<Started, Failure> {
         if self.process.running().is_some() {
-            return Ok(Started::Reused);
+            if self.viewer.is_none() || self.process.runs_with(SHARE_SCREEN) {
+                return Ok(Started::Reused);
+            }
+            self.stop()?;
         }
         if !self.installation.avd.exists() {
             return Err(Failure(format!(
@@ -127,6 +162,7 @@ impl Engine for EmulatorEngine<'_> {
         let cores = vcpus(spec.host.cores);
         self.installation.avd.configure(&profile, cores)?;
         self.shell.run("adb", &["start-server"])?;
+        self.discard_stale_screen()?;
         self.launch(&profile, cores)?;
         Ok(Started::Created)
     }
@@ -219,6 +255,51 @@ mod tests {
         );
         assert!(sdk.config().contains("hw.cpu.ncore=4\n"));
         assert!(sdk.config().contains("hw.lcd.width=640\n"));
+    }
+
+    #[test]
+    fn a_shared_screen_hides_the_emulator_window_and_drops_the_stale_frames_first() {
+        let sdk = FakeSdk::ready();
+        let shell = sdk.shell();
+        let engine = sdk.engine(&shell).sharing_screen(Path::new("/app/viewer"));
+
+        engine.start(&game(4, None)).unwrap();
+        let second = engine.start(&game(4, None)).unwrap();
+
+        assert_eq!(second, Started::Reused);
+        let calls = shell.calls();
+        let discard = calls
+            .iter()
+            .position(|call| call == "/app/viewer --discard videmulator5580");
+        let launch = calls.iter().position(|call| call.starts_with("spawn "));
+        assert!(discard.is_some() && discard < launch, "{calls:?}");
+        assert!(
+            shell.calls_starting_with("spawn ")[0].ends_with(" -qt-hide-window -share-vid"),
+            "{calls:?}"
+        );
+        assert!(
+            shell.calls_starting_with("spawn ")[0]
+                .contains(" QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1 "),
+            "{calls:?}"
+        );
+    }
+
+    #[test]
+    fn an_emulator_with_its_own_window_is_restarted_to_share_its_screen() {
+        let sdk = FakeSdk::ready();
+        let shell = sdk.shell();
+        sdk.engine(&shell).start(&game(4, None)).unwrap();
+
+        let started = sdk
+            .engine(&shell)
+            .sharing_screen(Path::new("/app/viewer"))
+            .start(&game(4, None))
+            .unwrap();
+
+        assert_eq!(started, Started::Created);
+        let launches = shell.calls_starting_with("spawn ");
+        assert!(launches[1].ends_with(" -share-vid"), "{launches:?}");
+        assert!(shell.calls().iter().any(|call| call.ends_with("emu kill")));
     }
 
     #[test]

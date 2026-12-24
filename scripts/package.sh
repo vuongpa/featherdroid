@@ -33,6 +33,11 @@ sign() {
 	fi
 }
 
+build_viewer() {
+	[ "$(uname -s)" = Darwin ] || fail "the game window viewer is built on macOS; set FEATHERDROID_VIEWER to a built one"
+	swiftc -O -target arm64-apple-macos12 -o "$1" macos/viewer.swift
+}
+
 compile_macos() {
 	if [ "$host" = Darwin/arm64 ]; then
 		cargo build --release --locked --target "$target"
@@ -62,6 +67,13 @@ build_macos() {
 	contents=$work/app/Featherdroid.app/Contents
 	mkdir -p "$contents/MacOS" "$contents/Resources"
 	install -m755 "$binary" "$contents/MacOS/featherdroid"
+	viewer=${FEATHERDROID_VIEWER:-}
+	if [ -z "$viewer" ]; then
+		viewer=$work/featherdroid-viewer
+		build_viewer "$viewer"
+	fi
+	install -m755 "$viewer" "$contents/MacOS/featherdroid-viewer"
+	sign "$contents/MacOS/featherdroid-viewer"
 	version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
 	sed "s/@VERSION@/$version/" assets/Info.plist >"$contents/Info.plist"
 	install -m644 assets/featherdroid.icns "$contents/Resources/featherdroid.icns"
@@ -93,5 +105,6 @@ install -m644 LICENSE "$work/cli/LICENSE"
 case $platform in
 linux) build_linux ;;
 macos) build_macos ;;
-*) fail "usage: package.sh [linux|macos]" ;;
+viewer) build_viewer dist/featherdroid-viewer ;;
+*) fail "usage: package.sh [linux|macos|viewer]" ;;
 esac

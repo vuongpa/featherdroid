@@ -46,7 +46,7 @@ pub struct UsageError(pub String);
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Invocation {
-    Launch,
+    Launch { memory: Option<u32> },
     Run(Command),
     Game(Command),
 }
@@ -55,9 +55,14 @@ pub fn parse_invocation(args: &[String]) -> Result<Invocation, UsageError> {
     if let Some((name, rest)) = args.split_first()
         && name == "launch"
     {
-        return match rest.first() {
-            None => Ok(Invocation::Launch),
-            Some(extra) => Err(unexpected(extra)),
+        return match parse_up(rest)? {
+            Command::Up {
+                tier: None,
+                image: None,
+                port: None,
+                memory,
+            } => Ok(Invocation::Launch { memory }),
+            _ => Err(UsageError("launch takes only --memory".into())),
         };
     }
     let rest: Vec<String> = args
@@ -244,7 +249,11 @@ mod tests {
         assert_eq!(invoke("up --memory 3072 --game"), expected);
         assert_eq!(invoke("down --game"), Ok(Invocation::Game(Command::Down)));
         assert_eq!(invoke("down"), Ok(Invocation::Run(Command::Down)));
-        assert_eq!(invoke("launch"), Ok(Invocation::Launch));
+        assert_eq!(invoke("launch"), Ok(Invocation::Launch { memory: None }));
+        assert_eq!(
+            invoke("launch --memory 3072"),
+            Ok(Invocation::Launch { memory: Some(3072) })
+        );
     }
 
     #[test]
@@ -257,6 +266,7 @@ mod tests {
             "up --game --memory 512",
             "up --tier game",
             "launch now",
+            "launch --tier full",
         ] {
             assert!(invoke(line).is_err(), "{line}");
         }

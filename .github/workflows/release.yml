@@ -8,7 +8,19 @@ permissions:
   contents: write
 
 jobs:
+  viewer:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - run: sh scripts/package.sh viewer
+      - uses: actions/upload-artifact@v4
+        with:
+          name: viewer
+          path: dist/featherdroid-viewer
+          if-no-files-found: error
+
   release:
+    needs: viewer
     runs-on: ubuntu-latest
     env:
       ZIG: zig-x86_64-linux-0.17.1
@@ -34,7 +46,13 @@ jobs:
       - run: cargo test
       - run: sh scripts/package.sh linux
       - run: target/x86_64-unknown-linux-musl/release/featherdroid help
+      - uses: actions/download-artifact@v4
+        with:
+          name: viewer
+          path: ${{ runner.temp }}/viewer
       - run: sh scripts/package.sh macos
+        env:
+          FEATHERDROID_VIEWER: ${{ runner.temp }}/viewer/featherdroid-viewer
       - run: gh release create "$GITHUB_REF_NAME" dist/* LICENSE --verify-tag --title "featherdroid $GITHUB_REF_NAME" --generate-notes
         env:
           GH_TOKEN: ${{ github.token }}

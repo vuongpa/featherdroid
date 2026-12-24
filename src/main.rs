@@ -8,13 +8,17 @@ use std::time::Duration;
 use featherdroid::app::App;
 use featherdroid::cli::{Command, Invocation, UsageError, parse_invocation, usage};
 use featherdroid::emulator::avd::Avd;
-use featherdroid::emulator::engine::EmulatorEngine;
-use featherdroid::emulator::launch::{bundled_icon, launch, opened_as_app};
+use featherdroid::emulator::console::ConsoleClient;
+use featherdroid::emulator::engine::{CONSOLE_ADDRESS, EmulatorEngine};
+use featherdroid::emulator::launch::{
+    bundled_icon, bundled_viewer, in_emulator_window, launch, opened_as_app,
+};
 use featherdroid::emulator::native::NativeDialogs;
 use featherdroid::emulator::provision::EmulatorProvision;
 use featherdroid::emulator::sdk::AndroidSdk;
 use featherdroid::emulator::shell::SdkShell;
 use featherdroid::emulator::terminal::Terminal;
+use featherdroid::emulator::window::GameWindow;
 use featherdroid::emulator::{Installation, abi_for};
 use featherdroid::engine::Engine;
 use featherdroid::failure::Failure;
@@ -29,6 +33,10 @@ use featherdroid::vm::shell::VmShell;
 
 const USAGE_EXIT_CODE: u8 = 2;
 const LAUNCHER_LOG: &str = "launcher.log";
+const CONSOLE_TOKEN: &str = ".emulator_console_auth_token";
+const DESKTOP: &str = "Desktop";
+
+const WINDOW_WATCH: Duration = Duration::from_secs(1);
 
 const EMULATOR_SHUTDOWN: BootPolicy = BootPolicy {
     deadline: Duration::from_secs(20),
@@ -65,7 +73,7 @@ fn run(shell: &dyn Shell, engine: &dyn Engine, provision: &dyn Provision) -> Exi
         }
     };
     let outcome = match invocation {
-        Invocation::Launch => launch_game(shell, provision),
+        Invocation::Launch { memory } => launch_game(shell, provision, memory),
         Invocation::Run(command) => {
             App::new(shell, engine, provision, BootPolicy::default()).run(command)
         }
@@ -89,18 +97,41 @@ fn run_game(host: &dyn Shell, platform: &dyn Provision, command: Command) -> Res
     App::new(&shell, &engine, &provision, BootPolicy::default()).run(command)
 }
 
-fn launch_game(host: &dyn Shell, platform: &dyn Provision) -> Result<(), Failure> {
+fn launch_game(
+    host: &dyn Shell,
+    platform: &dyn Provision,
+    memory: Option<u32>,
+) -> Result<(), Failure> {
     let installation = game_installation()?;
-    let icon = env::current_exe()
-        .ok()
-        .and_then(|executable| bundled_icon(&executable));
+    let home = home_directory()?;
+    let executable = env::current_exe().ok();
+    let icon = executable.as_deref().and_then(bundled_icon);
+    let viewer = executable.as_deref().and_then(bundled_viewer);
     let dialogs = NativeDialogs::new(host, installation.state_directory.clone(), icon);
     let log = installation.state_directory.join(LAUNCHER_LOG);
     let shell = SdkShell::new(host, &installation.sdk);
     let engine = EmulatorEngine::new(&shell, installation.clone(), EMULATOR_SHUTDOWN);
     let provision = EmulatorProvision::new(&shell, installation, platform, &dialogs);
-    let app = App::new(&shell, &engine, &provision, BootPolicy::default());
-    launch(&app, &provision, &dialogs, &log)
+    let Some(viewer) = viewer else {
+        let app = App::new(&shell, &engine, &provision, BootPolicy::default());
+        return launch(&provision, &dialogs, &log, || {
+            in_emulator_window(&app, &dialogs, memory)
+        });
+    };
+    let engine = engine.sharing_screen(&viewer);
+    let window = GameWindow {
+        shell: &shell,
+        engine: &engine,
+        viewer: &viewer,
+        boot: BootPolicy::default(),
+        watch: WINDOW_WATCH,
+        desktop: home.join(DESKTOP),
+    };
+    launch(&provision, &dialogs, &log, || {
+        dialogs.close();
+        let console = ConsoleClient::new(CONSOLE_ADDRESS, home.join(CONSOLE_TOKEN));
+        window.play(&provision, memory, console)
+    })
 }
 
 fn game_installation() -> Result<Installation, Failure> {

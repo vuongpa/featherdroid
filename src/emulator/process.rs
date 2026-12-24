@@ -33,6 +33,15 @@ impl<'a> TrackedProcess<'a> {
     }
 
     pub fn running(&self) -> Option<u32> {
+        self.find().map(|(pid, _)| pid)
+    }
+
+    pub fn runs_with(&self, flag: &str) -> bool {
+        self.find()
+            .is_some_and(|(_, command)| command.split_whitespace().any(|word| word == flag))
+    }
+
+    fn find(&self) -> Option<(u32, String)> {
         let pid = fs::read_to_string(self.pid_path())
             .ok()?
             .trim()
@@ -43,7 +52,7 @@ impl<'a> TrackedProcess<'a> {
         for _ in 0..EXEC_CHECKS {
             let command = self.shell.run("ps", &args).ok()?;
             if !hides_arguments(&command) {
-                return self.is_ours(&command).then_some(pid);
+                return self.is_ours(&command).then_some((pid, command));
             }
             thread::sleep(EXEC_PAUSE);
         }

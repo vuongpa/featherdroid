@@ -1,15 +1,20 @@
 use std::cell::{Cell, RefCell};
+use std::collections::VecDeque;
 use std::fs;
-use std::io;
+use std::io::{self, BufRead, BufReader, Write};
+use std::net::{SocketAddr, TcpListener};
 use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, Mutex};
+use std::thread;
 use std::time::Duration;
 
 use crate::doctor::Check;
 use crate::emulator::Installation;
 use crate::emulator::avd::Avd;
+use crate::emulator::console::ConsoleClient;
 use crate::emulator::engine::EmulatorEngine;
 use crate::emulator::frontend::{Frontend, Step};
 use crate::emulator::packages::{License, Package, packages};
@@ -19,7 +24,7 @@ use crate::engine::{LaunchSpec, Status};
 use crate::failure::Failure;
 use crate::host::Host;
 use crate::provision::Provision;
-use crate::shell::{Output, Shell};
+use crate::shell::{Conversation, Heard, Output, Shell};
 use crate::tier::Tier;
 use crate::up::BootPolicy;
 use crate::vm::machine::State;
@@ -131,6 +136,35 @@ impl Shell for FakeShell {
         self.calls.borrow_mut().push(call.clone());
         let output = (self.respond)(&call)?;
         output.stdout.trim().parse().map_err(io::Error::other)
+    }
+
+    fn converse(&self, program: &str, args: &[&str]) -> io::Result<Box<dyn Conversation>> {
+        let call = format!("converse {program} {}", args.join(" "));
+        self.calls.borrow_mut().push(call.clone());
+        let output = (self.respond)(&call)?;
+        Ok(Box::new(FakeConversation {
+            lines: output.stdout.lines().map(String::from).collect(),
+            success: output.success,
+        }))
+    }
+}
+
+pub struct FakeConversation {
+    pub lines: VecDeque<String>,
+    pub success: bool,
+}
+
+impl Conversation for FakeConversation {
+    fn hear(&mut self, _wait: Duration) -> Heard {
+        match self.lines.pop_front() {
+            Some(line) if line.is_empty() => Heard::Silence,
+            Some(line) => Heard::Line(line),
+            None => Heard::Closed,
+        }
+    }
+
+    fn finish(&mut self) -> bool {
+        self.success
     }
 }
 
@@ -319,6 +353,46 @@ pub struct FakeSdk {
     obeys_quit: Rc<Cell<bool>>,
 }
 
+pub struct FakeConsole {
+    address: SocketAddr,
+    received: Arc<Mutex<Vec<String>>>,
+}
+
+impl FakeConsole {
+    pub fn start() -> FakeConsole {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let address = listener.local_addr().unwrap();
+        let received = Arc::new(Mutex::new(Vec::new()));
+        let log = received.clone();
+        thread::spawn(move || {
+            for stream in listener.incoming().map_while(Result::ok) {
+                let mut replies = stream.try_clone().unwrap();
+                replies
+                    .write_all(b"Android Console: type 'help'\r\nOK\r\n")
+                    .unwrap();
+                for line in BufReader::new(stream).lines().map_while(Result::ok) {
+                    let reply = if line.contains("refused") {
+                        "KO: no\r\n"
+                    } else {
+                        "OK\r\n"
+                    };
+                    log.lock().unwrap().push(line);
+                    replies.write_all(reply.as_bytes()).unwrap();
+                }
+            }
+        });
+        FakeConsole { address, received }
+    }
+
+    pub fn client(&self, token_file: PathBuf) -> ConsoleClient {
+        ConsoleClient::new(self.address, token_file)
+    }
+
+    pub fn received(&self) -> Vec<String> {
+        self.received.lock().unwrap().clone()
+    }
+}
+
 pub struct FakePlatform;
 
 impl Provision for FakePlatform {
@@ -498,6 +572,21 @@ impl FakeSdk {
 
     pub fn shell(&self) -> FakeShell {
         FakeShell::new(self.responder())
+    }
+
+    pub fn shell_overriding(
+        &self,
+        answer: impl Fn(&str) -> Option<io::Result<Output>> + 'static,
+    ) -> FakeShell {
+        let respond = self.responder();
+        FakeShell::new(move |call| answer(call).unwrap_or_else(|| respond(call)))
+    }
+
+    pub fn killer(&self) -> impl Fn() + 'static {
+        let command = self.command.clone();
+        move || {
+            command.replace(None);
+        }
     }
 
     pub fn shell_failing(&self, prefix: &'static str) -> FakeShell {
