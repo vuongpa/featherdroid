@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>macOS - featherdroid</title>
+<meta name="description" content="Android gọn nhẹ cho máy Linux yếu và để kiểm thử tự động trên macOS.">
+<link rel="icon" href="../../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<div class="window">
+<header>
+<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a href="../../docs/macos.html" lang="en" hreflang="en">English</a>
+</header>
+<nav><a href="../index.html">Trang chủ</a><a href="../download.html">Tải về</a><a href="getting-started.html" aria-current="page">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
+<div class="guide">
+<aside><ul><li><a href="install.html">Cài featherdroid</a></li><li><a href="getting-started.html">Bắt đầu</a></li><li><a href="commands.html">Lệnh và cấu hình</a></li><li><a href="macos.html" aria-current="page">macOS</a></li><li><a href="troubleshooting.html">Xử lý sự cố</a></li></ul></aside>
+<main>
+<h1 id="macos">macOS</h1>
+<p>Trên máy Mac, featherdroid chạy redroid bên trong một máy ảo nhỏ của <a href="https://lima-vm.io">Lima</a>. redroid là container nên cần kernel Linux, và máy ảo lo phần đó. Máy ảo chạy Ubuntu 24.04 với Docker, module <code>binder_linux</code> và swap nén. Nó không chia sẻ thư mục nào với máy Mac của bạn.</p>
+<p>featherdroid đã được đo trên Apple M4, macOS 15.8.3, Lima 2.3.1. Các lần đo đó dùng bản build từ mã nguồn. Chưa ai chạy thử bản macOS tải về với Android, và chưa ai chạy featherdroid trên máy Mac chip Intel.</p>
+<h2 id="cài-đặt">Cài đặt</h2>
+<pre><code class="language-bash">brew install lima android-platform-tools scrcpy
+curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh
+</code></pre>
+<p>Cách cài thủ công xem ở <a href="install.html">cài featherdroid</a>.</p>
+<h2 id="chạy-android">Chạy Android</h2>
+<pre><code class="language-bash">featherdroid setup
+featherdroid up --tier test
+featherdroid install app.apk
+adb -s 127.0.0.1:5599 shell am start -n &lt;package&gt;/&lt;activity&gt;
+featherdroid down
+</code></pre>
+<p><code>setup</code> tạo máy ảo và tải image Android. Lần <code>setup</code> đầu mất 203 giây trên đường truyền nhanh, và máy ảo chiếm 4,9 GB đĩa.</p>
+<p><code>monkey</code> không mở được ứng dụng trên redroid, hãy dùng <code>am start</code>. Muốn nhìn màn hình thì chạy <code>featherdroid screen</code>.</p>
+<p><code>down</code> tắt máy ảo nên RAM được trả lại. Dữ liệu Android vẫn nằm trên đĩa của máy ảo.</p>
+<h2 id="ram-và-tier">RAM và tier</h2>
+<p>Tier quyết định cỡ máy ảo. Nếu không truyền <code><span class="flag">--tier</span></code>, máy Mac từ 12 GB RAM trở lên sẽ nhận <code>full</code>, nên khi kiểm thử hãy truyền <code><span class="flag">--tier</span> test</code>. Ứng dụng bị giết vì thiếu RAM thì chuyển sang <code><span class="flag">--tier</span> lite</code>. Tier mới có hiệu lực sau khi <code>featherdroid down</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>RAM máy ảo</th>
+<th>CPU máy ảo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test</code></td>
+<td>768 MiB</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>lite</code></td>
+<td>1,5 GiB</td>
+<td>tối đa 4</td>
+</tr>
+<tr>
+<td><code>standard</code></td>
+<td>3 GiB</td>
+<td>tối đa 4</td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>4 GiB</td>
+<td>tối đa 4</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="ứng-dụng-hệ-thống-bị-tắt">Ứng dụng hệ thống bị tắt</h2>
+<p>Để đỡ tốn RAM, <code>up</code> tắt các ứng dụng hệ thống mà kiểm thử ít khi cần, trong đó có Bluetooth, điện thoại, in ấn, lịch, danh bạ, đồng hồ, camera, thư viện ảnh, nhạc và sao lưu. Chúng bị tắt luôn trong volume dữ liệu đó. Muốn bật lại cái nào thì chạy:</p>
+<pre><code class="language-bash">adb -s 127.0.0.1:5599 shell pm enable &lt;package&gt;
+</code></pre>
+<h2 id="đồ-hoạ">Đồ hoạ</h2>
+<p>Mọi thứ đều vẽ bằng CPU. Game cần chip đồ hoạ sẽ chạy chậm hoặc không chạy.</p>
+<h2 id="số-đo">Số đo</h2>
+<p>Apple M4 (10 nhân, 16 GB RAM), macOS 15.8.3, Lima 2.3.1, tier <code>test</code>, đang mở F-Droid, build từ mã nguồn. Mỗi số là trung vị của 5 lần chạy, kèm khoảng dao động. Cột cuối là Android Emulator (ATD API 31, không cửa sổ) mà featherdroid dùng trước đây, đo xen kẽ từng lần.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Đo cái gì</th>
+<th>redroid trong Lima</th>
+<th>Android Emulator</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bộ nhớ của tiến trình máy ảo (<code>top</code>)</td>
+<td>777 MB (776 đến 778)</td>
+<td>2415 MB (2411 đến 2795)</td>
+</tr>
+<tr>
+<td>Các tiến trình phụ, resident</td>
+<td>35 MB (32 đến 74)</td>
+<td>20 MB (12 đến 26)</td>
+</tr>
+<tr>
+<td>CPU lúc rảnh, phần trăm một nhân</td>
+<td>1,6 (1,0 đến 2,9)</td>
+<td>3,6 (3,2 đến 4,2)</td>
+</tr>
+<tr>
+<td>Giây CPU từ lúc bật đến 45 giây sau khi mở ứng dụng</td>
+<td>16,4 (14,9 đến 33,5)</td>
+<td>12,6 (12,1 đến 27,5)</td>
+</tr>
+<tr>
+<td><code>up</code> nguội, thời gian thực</td>
+<td>13,3 giây (13,0 đến 41,5)</td>
+<td>9,9 giây (8,9 đến 19,1)</td>
+</tr>
+<tr>
+<td>Màn hình</td>
+<td>270x480, 120 dpi</td>
+<td>270x480, 120 dpi</td>
+</tr>
+</tbody>
+</table></div>
+<p>Máy ảo redroid tốn khoảng một phần ba bộ nhớ và lúc rảnh ăn CPU ít hơn. Đổi lại nó khởi động chậm hơn và tốn nhiều CPU hơn lúc bật.</p>
+<h2 id="xoá">Xoá</h2>
+<p>Lệnh này xoá hẳn ứng dụng và dữ liệu Android của bạn.</p>
+<pre><code class="language-bash">featherdroid down
+limactl delete featherdroid
+</code></pre>
+<h2 id="chơi-game-màn-hình-ngang">Chơi game màn hình ngang</h2>
+<p><a href="https://github.com/vuongpa/featherdroid/tree/macos">Nhánh <code>macos</code></a> là một thử nghiệm riêng, dùng Android Emulator có Google Play để chơi game màn hình ngang. Phần này không nằm trong bản phát hành và chưa được kiểm trên máy Mac.</p>
+<blockquote>
+<p><strong>Đọc luật của game trước.</strong> Có game không chạy trên emulator, có game hạn chế hoặc phạt tài khoản chơi trên emulator.</p>
+</blockquote>
+<p>Cách build và cài game nằm trong <a href="https://github.com/vuongpa/featherdroid/blob/macos/docs/macos.md">hướng dẫn của nhánh đó</a>, viết bằng tiếng Anh.</p>
+</main>
+</div>
+<footer>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/LICENSE">Giấy phép Apache-2.0</a>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/assets/noto-emoji/NOTICE">Logo ghép từ Noto Emoji</a>
+</footer>
+</div>
+</body>
+</html>

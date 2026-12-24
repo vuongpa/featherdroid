@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Getting started - featherdroid</title>
+<meta name="description" content="Lightweight Android for low-end Linux machines and for automated tests on macOS.">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="window">
+<header>
+<a class="brand" href="../index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a href="../vi/docs/getting-started.html" lang="vi" hreflang="vi">Tiếng Việt</a>
+</header>
+<nav><a href="../index.html">Home</a><a href="../download.html">Download</a><a href="getting-started.html" aria-current="page">Documentation</a><a href="https://github.com/vuongpa/featherdroid">Source</a></nav>
+<div class="guide">
+<aside><ul><li><a href="install.html">Install featherdroid</a></li><li><a href="getting-started.html" aria-current="page">Getting started</a></li><li><a href="commands.html">Commands and tiers</a></li><li><a href="macos.html">macOS</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ul></aside>
+<main>
+<h1 id="getting-started">Getting started</h1>
+<p>In this guide you start Android, open its screen, install an APK, and shut Android down. The commands are the same on Linux and macOS. You need <a href="install.html">featherdroid installed</a>.</p>
+<h2 id="1-prepare-the-machine">1. Prepare the machine</h2>
+<pre><code class="language-bash">featherdroid setup
+</code></pre>
+<p>On Linux, <code>setup</code> loads the <code>binder_linux</code> kernel module now and on every boot. It prints the three <code>sudo</code> commands, then runs them.</p>
+<p>On macOS, <code>setup</code> creates a virtual machine named <code>featherdroid</code>, installs Docker in it, and downloads Android. It needs no <code>sudo</code> on your Mac.</p>
+<p>You do this once on each machine.</p>
+<h2 id="2-check-the-machine">2. Check the machine</h2>
+<pre><code class="language-bash">featherdroid doctor
+</code></pre>
+<p>Each line starts with <code>[ok]</code>, <code>[error]</code>, or <code>[missing]</code>. A line that is not <code>[ok]</code> comes with a <code>Fix:<wbr></code> line. This is output from a Linux machine where <code>setup</code> has not run and scrcpy is not installed:</p>
+<pre><code class="language-text">[ok]      docker: server 29.10.1
+[error]   binder: the kernel has not loaded binder
+          Fix: featherdroid setup
+[ok]      adb: Android Debug Bridge version 1.0.41
+[missing] scrcpy: not installed
+          Fix: sudo apt install scrcpy
+This machine is not ready. Fix the [error] items above.
+</code></pre>
+<p>On macOS, <code>doctor</code> checks Lima, adb, the virtual machine, and scrcpy instead.</p>
+<p>Continue when no line starts with <code>[error]</code>.</p>
+<h2 id="3-start-android">3. Start Android</h2>
+<pre><code class="language-bash">featherdroid up
+</code></pre>
+<p><code>up</code> starts Android, waits for it to boot, and turns off animations. When Android is ready, <code>up</code> prints the boot time and the ADB address.</p>
+<p>On Linux, the first run downloads the redroid image, a 646 MB download that takes 2.17 GB on disk. On a virtual machine with 2 cores and 4 GB of RAM, the first boot took 13.7 s with the image already downloaded.</p>
+<p>On macOS, <code>up</code> also starts the virtual machine. To use the least memory, run <code>featherdroid up <span class="flag">--tier</span> test</code>. On an Apple M4, a cold <code>up</code> with that tier took 13.3 s.</p>
+<h2 id="4-open-the-screen">4. Open the screen</h2>
+<pre><code class="language-bash">featherdroid screen
+</code></pre>
+<p>A scrcpy window named <code>featherdroid</code> opens. A mouse click is a tap.</p>
+<h2 id="5-install-an-app">5. Install an app</h2>
+<pre><code class="language-bash">featherdroid install app.apk
+</code></pre>
+<p>Replace <code>app.apk</code> with the path to your file. The default image is 64-bit only, so an APK that holds only 32-bit libraries does not install.</p>
+<h2 id="6-shut-android-down">6. Shut Android down</h2>
+<pre><code class="language-bash">featherdroid down
+</code></pre>
+<p><code>down</code> removes the container and keeps your apps and data. On macOS it also stops the virtual machine, which frees its memory. The next <code>featherdroid up</code> brings your apps back.</p>
+<p>Next: <a href="commands.html">all commands and tiers</a>. If a step failed, see <a href="troubleshooting.html">troubleshooting</a>.</p>
+</main>
+</div>
+<footer>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/LICENSE">Apache-2.0 license</a>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/assets/noto-emoji/NOTICE">Logo from Noto Emoji</a>
+</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Commands and tiers - featherdroid</title>
+<meta name="description" content="Lightweight Android for low-end Linux machines and for automated tests on macOS.">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="window">
+<header>
+<a class="brand" href="../index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a href="../vi/docs/commands.html" lang="vi" hreflang="vi">Tiếng Việt</a>
+</header>
+<nav><a href="../index.html">Home</a><a href="../download.html">Download</a><a href="getting-started.html" aria-current="page">Documentation</a><a href="https://github.com/vuongpa/featherdroid">Source</a></nav>
+<div class="guide">
+<aside><ul><li><a href="install.html">Install featherdroid</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="commands.html" aria-current="page">Commands and tiers</a></li><li><a href="macos.html">macOS</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ul></aside>
+<main>
+<h1 id="commands-and-tiers">Commands and tiers</h1>
+<pre><code class="language-bash">featherdroid &lt;command&gt;
+</code></pre>
+<p>The commands are the same on Linux and macOS.</p>
+<h2 id="commands">Commands</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Command</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>doctor</code></td>
+<td>Checks what featherdroid needs and prints how to fix problems. Linux: Docker, binder, adb, scrcpy, and the machine. macOS: Lima, adb, the virtual machine, scrcpy, and the machine</td>
+</tr>
+<tr>
+<td><code>setup</code></td>
+<td>Linux: loads <code>binder_linux</code> now and on every boot, with <code>sudo</code>, and prints each command before it runs them. macOS: creates the virtual machine and downloads Android</td>
+</tr>
+<tr>
+<td><code>up</code></td>
+<td>Starts Android, waits for it to boot, and turns off animations. On macOS it also disables system apps that tests rarely need</td>
+</tr>
+<tr>
+<td><code>screen</code></td>
+<td>Opens the screen with scrcpy</td>
+</tr>
+<tr>
+<td><code>install &lt;apk&gt;</code></td>
+<td>Installs an APK file</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>Shows whether Android is not created, running, or stopped</td>
+</tr>
+<tr>
+<td><code>down</code></td>
+<td>Removes the container and keeps the data. On macOS it also stops the virtual machine</td>
+</tr>
+<tr>
+<td><code>help</code></td>
+<td>Shows the list of commands</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="options-of-up">Options of <code>up</code></h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code><span class="flag">--tier</span> test</code>, <code>lite</code>, <code>standard</code>, or <code>full</code></td>
+<td>Screen size, frame rate, and memory</td>
+<td>chosen from your machine</td>
+</tr>
+<tr>
+<td><code><span class="flag">--image</span> &lt;image&gt;</code></td>
+<td>redroid image to run</td>
+<td><code>redroid/<wbr>redroid:<wbr>12.0.0_64only-latest</code></td>
+</tr>
+<tr>
+<td><code><span class="flag">--port</span> &lt;port&gt;</code></td>
+<td>ADB port on <code>127.0.0.1</code></td>
+<td>5599</td>
+</tr>
+</tbody>
+</table></div>
+<p>If Android is already running, <code>up</code> reuses it and ignores new values. To change an option, run <code>featherdroid down</code> first.</p>
+<p><code>up</code> waits 180 s at most for Android to boot.</p>
+<h2 id="tiers">Tiers</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>When it is used</th>
+<th>Screen</th>
+<th>FPS</th>
+<th>Container memory limit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test</code></td>
+<td>Only with <code><span class="flag">--tier</span> test</code>, for automated tests</td>
+<td>270x480, 120 dpi</td>
+<td>15</td>
+<td>2048 MB</td>
+</tr>
+<tr>
+<td><code>lite</code></td>
+<td>Under 5500 MB of RAM, or 2 cores or fewer</td>
+<td>540x960, 240 dpi</td>
+<td>24</td>
+<td>2048 MB</td>
+</tr>
+<tr>
+<td><code>standard</code></td>
+<td>Under 12000 MB of RAM</td>
+<td>720x1280, 320 dpi</td>
+<td>30</td>
+<td>3072 MB</td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>Everything else</td>
+<td>1080x1920, 420 dpi</td>
+<td>60</td>
+<td>none</td>
+</tr>
+</tbody>
+</table></div>
+<p>On macOS, the tier also sets the size of the virtual machine, which is what limits Android there:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>VM memory</th>
+<th>VM CPUs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test</code></td>
+<td>768 MiB</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>lite</code></td>
+<td>1.5 GiB</td>
+<td>up to 4</td>
+</tr>
+<tr>
+<td><code>standard</code></td>
+<td>3 GiB</td>
+<td>up to 4</td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>4 GiB</td>
+<td>up to 4</td>
+</tr>
+</tbody>
+</table></div>
+<p>A Mac with 12 GB of RAM or more gets <code>full</code> when you do not pass <code><span class="flag">--tier</span></code>.</p>
+<p>On Linux, hardware graphics are used with the <code>i915</code>, <code>xe</code>, <code>amdgpu</code>, and <code>virtio_gpu</code> drivers. Other cards, including NVIDIA, render on the CPU. On macOS, the CPU renders all graphics.</p>
+<h2 id="names-on-your-machine">Names on your machine</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>Name</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Docker container</td>
+<td><code>featherdroid</code></td>
+</tr>
+<tr>
+<td>Docker volume with your data</td>
+<td><code>featherdroid-data</code></td>
+</tr>
+<tr>
+<td>Virtual machine, macOS only</td>
+<td><code>featherdroid</code></td>
+</tr>
+<tr>
+<td>ADB address</td>
+<td><code>127.0.0.1:<wbr>5599</code>, or the port you gave</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="exit-codes">Exit codes</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Code</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>The command succeeded</td>
+</tr>
+<tr>
+<td>1</td>
+<td>The command failed, or <code>doctor</code> found an <code>[error]</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Unknown command or wrong arguments</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</div>
+<footer>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/LICENSE">Apache-2.0 license</a>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/assets/noto-emoji/NOTICE">Logo from Noto Emoji</a>
+</footer>
+</div>
+</body>
+</html>

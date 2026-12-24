@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Xử lý sự cố - featherdroid</title>
+<meta name="description" content="Android gọn nhẹ cho máy Linux yếu và để kiểm thử tự động trên macOS.">
+<link rel="icon" href="../../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<div class="window">
+<header>
+<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a href="../../docs/troubleshooting.html" lang="en" hreflang="en">English</a>
+</header>
+<nav><a href="../index.html">Trang chủ</a><a href="../download.html">Tải về</a><a href="getting-started.html" aria-current="page">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
+<div class="guide">
+<aside><ul><li><a href="install.html">Cài featherdroid</a></li><li><a href="getting-started.html">Bắt đầu</a></li><li><a href="commands.html">Lệnh và cấu hình</a></li><li><a href="macos.html">macOS</a></li><li><a href="troubleshooting.html" aria-current="page">Xử lý sự cố</a></li></ul></aside>
+<main>
+<h1 id="xử-lý-sự-cố">Xử lý sự cố</h1>
+<p>Chạy <code>featherdroid doctor</code> trước đã. Nó chỉ ra còn thiếu gì và in dòng <code>Fix:<wbr></code> để sửa.</p>
+<h2 id="linux-kernel-chưa-nạp-binder">Linux: kernel chưa nạp binder</h2>
+<pre><code class="language-text">[error]   binder: the kernel has not loaded binder
+          Fix: featherdroid setup
+</code></pre>
+<p>Chạy <code>featherdroid setup</code>. Sau đó kiểm lại xem kernel đã có binder chưa:</p>
+<pre><code class="language-bash">grep -w binder /proc/filesystems
+</code></pre>
+<p>Lệnh in ra một dòng kết thúc bằng <code>binder</code>.</p>
+<p>Nếu <code>setup</code> báo không tìm thấy module <code>binder_linux</code>, cài thêm gói module của kernel rồi chạy <code>setup</code> lại:</p>
+<pre><code class="language-bash">sudo apt install linux-modules-extra-$(uname -r)
+featherdroid setup
+</code></pre>
+<p>Kernel không có module binder thì redroid không chạy được.</p>
+<h2 id="linux-docker-báo-permission-denied">Linux: Docker báo permission denied</h2>
+<p>Tài khoản của bạn chưa thuộc nhóm <code>docker</code>, hoặc nhóm chưa có hiệu lực.</p>
+<pre><code class="language-bash">sudo usermod -aG docker $USER
+</code></pre>
+<p>Đăng xuất, đăng nhập lại rồi chạy <code>featherdroid doctor</code>.</p>
+<h2 id="linux-docker-chưa-chạy">Linux: Docker chưa chạy</h2>
+<p>Nếu <code>doctor</code> báo không kết nối được Docker daemon thì bật nó lên:</p>
+<pre><code class="language-bash">sudo systemctl enable --now docker
+</code></pre>
+<h2 id="macos-chưa-cài-lima-hoặc-adb">macOS: chưa cài Lima hoặc adb</h2>
+<p><code>doctor</code> báo <code>[error]</code> ở <code>limactl</code> hoặc <code>adb</code>. Cài vào:</p>
+<pre><code class="language-bash">brew install lima android-platform-tools
+</code></pre>
+<h2 id="macos-máy-ảo-chưa-được-tạo">macOS: máy ảo chưa được tạo</h2>
+<p><code>doctor</code> báo <code>[missing]</code> ở <code>virtual machine</code>. Chạy <code>featherdroid setup</code>. Lần đầu chạy <code>featherdroid up</code> cũng tự tạo.</p>
+<h2 id="macos-ứng-dụng-bị-giết-vì-thiếu-ram">macOS: ứng dụng bị giết vì thiếu RAM</h2>
+<p>Tier <code>test</code> khá nhỏ. Bật lại với máy ảo lớn hơn:</p>
+<pre><code class="language-bash">featherdroid down
+featherdroid up --tier lite
+</code></pre>
+<h2 id="chưa-cài-scrcpy">Chưa cài scrcpy</h2>
+<p>Chỉ lệnh <code>featherdroid screen</code> cần scrcpy. Các lệnh khác vẫn chạy bình thường. Trên Linux chạy <code>sudo apt install scrcpy</code>. Trên macOS chạy <code>brew install scrcpy</code>. featherdroid cần scrcpy 1.25 trở lên.</p>
+<h2 id="android-dừng-giữa-chừng-hoặc-khởi-động-mãi-không-xong">Android dừng giữa chừng hoặc khởi động mãi không xong</h2>
+<p><code>up</code> in ra mấy dòng cuối của log container. Trên Linux, muốn xem thêm thì chạy:</p>
+<pre><code class="language-bash">docker logs featherdroid
+sudo dmesg | tail -n 30
+</code></pre>
+<p>Trên macOS, cả hai log nằm trong máy ảo:</p>
+<pre><code class="language-bash">limactl shell featherdroid sudo docker logs featherdroid
+limactl shell featherdroid sudo dmesg | tail -n 30
+</code></pre>
+<p>Sau đó thử lại với container mới:</p>
+<pre><code class="language-bash">featherdroid down
+featherdroid up
+</code></pre>
+<h2 id="cổng-5599-đã-có-chương-trình-khác-dùng">Cổng 5599 đã có chương trình khác dùng</h2>
+<p>Chọn cổng khác:</p>
+<pre><code class="language-bash">featherdroid down
+featherdroid up --port 6000
+</code></pre>
+<h2 id="không-cài-được-apk">Không cài được APK</h2>
+<p>Image mặc định chỉ có 64-bit. File APK chỉ chứa thư viện 32-bit sẽ không cài được.</p>
+<h2 id="script-kiểm-thử-không-mở-được-ứng-dụng">Script kiểm thử không mở được ứng dụng</h2>
+<p><code>monkey</code> không mở được ứng dụng trên redroid. Dùng <code>adb shell am start -n &lt;package&gt;/<wbr>&lt;activity&gt;</code>.</p>
+<h2 id="ứng-dụng-hoặc-game-không-chịu-chạy">Ứng dụng hoặc game không chịu chạy</h2>
+<p>redroid không có Google Play. Ứng dụng kiểm Play Integrity và game có chống gian lận thường không chạy được.</p>
+<h2 id="làm-lại-một-android-trắng-tinh">Làm lại một Android trắng tinh</h2>
+<p>Cách này xoá hẳn ứng dụng và dữ liệu Android của bạn.</p>
+<p>Trên Linux:</p>
+<pre><code class="language-bash">featherdroid down
+docker volume rm featherdroid-data
+featherdroid up
+</code></pre>
+<p>Trên macOS:</p>
+<pre><code class="language-bash">featherdroid down
+limactl delete featherdroid
+featherdroid setup
+</code></pre>
+<p>Nếu lỗi của bạn không có ở đây, hãy <a href="https://github.com/vuongpa/featherdroid/issues">mở issue</a> và dán kèm kết quả <code>featherdroid doctor</code>.</p>
+</main>
+</div>
+<footer>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/LICENSE">Giấy phép Apache-2.0</a>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/assets/noto-emoji/NOTICE">Logo ghép từ Noto Emoji</a>
+</footer>
+</div>
+</body>
+</html>

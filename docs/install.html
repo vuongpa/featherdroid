@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Install featherdroid - featherdroid</title>
+<meta name="description" content="Lightweight Android for low-end Linux machines and for automated tests on macOS.">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="window">
+<header>
+<a class="brand" href="../index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a href="../vi/docs/install.html" lang="vi" hreflang="vi">Tiếng Việt</a>
+</header>
+<nav><a href="../index.html">Home</a><a href="../download.html">Download</a><a href="getting-started.html" aria-current="page">Documentation</a><a href="https://github.com/vuongpa/featherdroid">Source</a></nav>
+<div class="guide">
+<aside><ul><li><a href="install.html" aria-current="page">Install featherdroid</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="commands.html">Commands and tiers</a></li><li><a href="macos.html">macOS</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ul></aside>
+<main>
+<h1 id="install-featherdroid">Install featherdroid</h1>
+<p>featherdroid runs on Linux x86_64 and on macOS. Windows is not supported.</p>
+<h2 id="requirements">Requirements</h2>
+<p>On Linux:</p>
+<ul>
+<li>A Linux x86_64 kernel with the <code>binder_linux</code> module</li>
+<li>Docker</li>
+<li>adb</li>
+<li>scrcpy 1.25 or newer, to see the screen</li>
+</ul>
+<p>On Ubuntu, install the three programs and add yourself to the <code>docker</code> group:</p>
+<pre><code class="language-bash">sudo apt install docker.io adb scrcpy
+sudo usermod -aG docker $USER
+</code></pre>
+<p>Log out and back in so that the group takes effect. A member of the <code>docker</code> group can get root access on the machine.</p>
+<p>On a Mac with Apple Silicon, install Lima, adb, and scrcpy with <a href="https://brew.sh">Homebrew</a>:</p>
+<pre><code class="language-bash">brew install lima android-platform-tools scrcpy
+</code></pre>
+<h2 id="install-the-latest-release">Install the latest release</h2>
+<pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh
+</code></pre>
+<p>The <a href="https://github.com/vuongpa/featherdroid/blob/main/scripts/install.sh">install script</a> picks the file for your system, checks its SHA-256 sum, and copies the program to <code>~/<wbr>.local/<wbr>bin/<wbr>featherdroid</code>. It does not use <code>sudo</code>. If it asks you to, add <code>~/<wbr>.local/<wbr>bin</code> to your <code>PATH</code>.</p>
+<p>There is no release for an Intel Mac. <a href="#build-from-source">Build from source</a> there.</p>
+<h2 id="install-by-hand">Install by hand</h2>
+<p>On Linux, run these commands in an empty directory:</p>
+<pre><code class="language-bash">curl -fLO https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz
+curl -fLO https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz.sha256
+sha256sum -c featherdroid-linux-x86_64.tar.gz.sha256
+tar -xzf featherdroid-linux-x86_64.tar.gz
+install -Dm755 featherdroid ~/.local/bin/featherdroid
+</code></pre>
+<p>On a Mac with Apple Silicon:</p>
+<pre><code class="language-bash">curl -fLO https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz
+curl -fLO https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz.sha256
+shasum -a 256 -c featherdroid-macos-arm64.tar.gz.sha256
+tar -xzf featherdroid-macos-arm64.tar.gz
+mkdir -p ~/.local/bin
+install -m755 featherdroid ~/.local/bin/featherdroid
+</code></pre>
+<p>Each archive holds the program and the license. Nobody has tried the macOS download with Android yet. The macOS program is not signed by an Apple developer. If macOS blocks a copy that you downloaded with a browser, run <code>xattr -d com.apple.quarantine featherdroid</code> before you install it.</p>
+<h2 id="build-from-source">Build from source</h2>
+<p>You need Rust 1.85 or newer. This works on Linux and on macOS:</p>
+<pre><code class="language-bash">cargo install --git https://github.com/vuongpa/featherdroid
+</code></pre>
+<p>To build the static Linux binary that the releases ship, run these commands in a clone:</p>
+<pre><code class="language-bash">rustup target add x86_64-unknown-linux-musl
+cargo build --release --target x86_64-unknown-linux-musl
+install -Dm755 target/x86_64-unknown-linux-musl/release/featherdroid ~/.local/bin/featherdroid
+</code></pre>
+<h2 id="uninstall">Uninstall</h2>
+<p>These commands delete your Android apps and data for good.</p>
+<p>On Linux:</p>
+<pre><code class="language-bash">featherdroid down
+docker volume rm featherdroid-data
+docker rmi redroid/redroid:12.0.0_64only-latest
+sudo rm -f /etc/modules-load.d/featherdroid.conf /etc/modprobe.d/featherdroid.conf
+rm ~/.local/bin/featherdroid
+</code></pre>
+<p>On macOS:</p>
+<pre><code class="language-bash">featherdroid down
+limactl delete featherdroid
+rm ~/.local/bin/featherdroid
+</code></pre>
+<p>Next: <a href="getting-started.html">start Android for the first time</a>.</p>
+</main>
+</div>
+<footer>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/LICENSE">Apache-2.0 license</a>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/assets/noto-emoji/NOTICE">Logo from Noto Emoji</a>
+</footer>
+</div>
+</body>
+</html>

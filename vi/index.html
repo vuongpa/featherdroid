@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Android cho máy Linux yếu và để kiểm thử trên Mac - featherdroid</title>
+<meta name="description" content="Android gọn nhẹ cho máy Linux yếu và để kiểm thử tự động trên macOS.">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="window">
+<header>
+<a class="brand" href="index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a href="../index.html" lang="en" hreflang="en">English</a>
+</header>
+<nav><a href="index.html" aria-current="page">Trang chủ</a><a href="download.html">Tải về</a><a href="docs/getting-started.html">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
+<main>
+<h1 id="android-cho-máy-linux-yếu-và-để-kiểm-thử-trên-mac">Android cho máy Linux yếu và để kiểm thử trên Mac</h1>
+<p>featherdroid là một lệnh nhỏ, chạy Android trong container <a href="https://github.com/remote-android/redroid-doc">redroid</a> và hiện màn hình ra một cửa sổ. Dùng để chạy và thử ứng dụng Android ở những chỗ Android Emulator quá nặng. Trên Linux không cần máy ảo, không cần VT-x. Trên macOS, cùng container đó chạy trong một máy ảo nhỏ của <a href="https://lima-vm.io">Lima</a>.</p>
+<div class="download">
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">Tải 0.1.0 cho Linux x86_64</a>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Tải 0.1.0 cho Mac chip Apple</a>
+<p>Bản Linux khoảng 500 KB. Bản Mac tải về thì chưa ai chạy thử với Android. <a href="download.html">Mã kiểm tra và các cách cài khác</a></p>
+</div>
+
+<h2 id="chạy-android">Chạy Android</h2>
+<p>Trước hết cài những thứ featherdroid cần điều khiển. Trên Ubuntu:</p>
+<pre><code class="language-bash">sudo apt install docker.io adb scrcpy
+sudo usermod -aG docker $USER
+</code></pre>
+<p>Đăng xuất rồi đăng nhập lại. Trên máy Mac:</p>
+<pre><code class="language-bash">brew install lima android-platform-tools scrcpy
+</code></pre>
+<p>Sau đó cài featherdroid, hệ nào cũng dùng lệnh này:</p>
+<pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh
+</code></pre>
+<p>Ba lệnh là có Android chạy:</p>
+<pre><code class="language-bash">featherdroid setup
+featherdroid up
+featherdroid screen
+</code></pre>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Lệnh</th>
+<th>Chuyện gì xảy ra</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setup</code></td>
+<td>Linux: nạp module kernel <code>binder_linux</code> bằng <code>sudo</code>. macOS: tạo máy ảo và tải Android. Mỗi máy một lần</td>
+</tr>
+<tr>
+<td><code>up</code></td>
+<td>Khởi động Android. Trên Linux lần đầu còn tải image (646 MB)</td>
+</tr>
+<tr>
+<td><code>screen</code></td>
+<td>Mở Android trong một cửa sổ. Bấm chuột là chạm</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="docs/getting-started.html">Hướng dẫn bắt đầu</a> đi qua từng bước, cài thử một file APK rồi tắt Android.</p>
+<h2 id="trông-nó-thế-nào">Trông nó thế nào</h2>
+<p class="caption">featherdroid help, trên Linux</p>
+
+<pre><code class="language-text">Usage: featherdroid &lt;command&gt;
+
+  doctor                 check whether this machine is ready
+  setup                  load the binder module (needs sudo)
+  up [--tier test|lite|standard|full] [--image &lt;image&gt;] [--port &lt;port&gt;]
+                         start Android
+  screen                 open the Android screen with scrcpy
+  install &lt;apk&gt;          install an APK file
+  status                 show the current state
+  down                   shut Android down and keep its data
+  help                   show this help
+</code></pre>
+<p class="caption">featherdroid doctor, trên máy Linux còn thiếu bước setup và scrcpy</p>
+
+<pre><code class="language-text">[ok]      docker: server 29.10.1
+[error]   binder: the kernel has not loaded binder
+          Fix: featherdroid setup
+[ok]      adb: Android Debug Bridge version 1.0.41
+[missing] scrcpy: not installed
+          Fix: sudo apt install scrcpy
+This machine is not ready. Fix the [error] items above.
+</code></pre>
+<h2 id="số-đo-trên-một-máy-linux-yếu">Số đo trên một máy Linux yếu</h2>
+<p>Máy ảo Ubuntu 24.04, 2 nhân Xeon, 4 GB RAM, SSD, không GPU, tier <code>lite</code>, redroid Android 12 bản 64-bit:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Đo cái gì</th>
+<th>Kết quả</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Khởi động lần đầu (image đã tải sẵn)</td>
+<td>13,7 giây</td>
+</tr>
+<tr>
+<td>Những lần sau</td>
+<td>7,1 đến 10,0 giây</td>
+</tr>
+<tr>
+<td>RAM của container</td>
+<td>520 MiB đến 1,02 GiB trên giới hạn 2 GiB</td>
+</tr>
+<tr>
+<td>scrcpy 1.25</td>
+<td>khoảng 170 MB RSS</td>
+</tr>
+</tbody>
+</table></div>
+<p>Máy CPU cũ hơn hoặc dùng ổ cứng quay sẽ chậm hơn.</p>
+<h2 id="số-đo-trên-mac">Số đo trên Mac</h2>
+<p>Apple M4 (10 nhân, 16 GB RAM), macOS 15.8.3, tier <code>test</code>, đang mở F-Droid, build từ mã nguồn. Trung vị của 5 lần chạy, đặt cạnh Android Emulator (ATD API 31, không cửa sổ):</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Đo cái gì</th>
+<th>featherdroid</th>
+<th>Android Emulator</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bộ nhớ của tiến trình máy ảo</td>
+<td>777 MB</td>
+<td>2415 MB</td>
+</tr>
+<tr>
+<td>Các tiến trình phụ, resident</td>
+<td>35 MB</td>
+<td>20 MB</td>
+</tr>
+<tr>
+<td>CPU lúc rảnh, phần trăm một nhân</td>
+<td>1,6</td>
+<td>3,6</td>
+</tr>
+<tr>
+<td>Giây CPU từ lúc bật đến 45 giây sau khi mở ứng dụng</td>
+<td>16,4</td>
+<td>12,6</td>
+</tr>
+<tr>
+<td>Khởi động nguội</td>
+<td>13,3 giây</td>
+<td>9,9 giây</td>
+</tr>
+</tbody>
+</table></div>
+<p>featherdroid tốn khoảng một phần ba bộ nhớ. Đổi lại nó khởi động chậm hơn và tốn nhiều CPU hơn lúc bật. Khoảng dao động xem ở <a href="docs/macos.html">hướng dẫn macOS</a>.</p>
+<h2 id="nên-biết-trước-khi-cài">Nên biết trước khi cài</h2>
+<ul>
+<li>Image mặc định chỉ có 64-bit. File APK chỉ chứa thư viện 32-bit sẽ không cài được.</li>
+<li>Không có Google Play. Ứng dụng kiểm Play Integrity và game có chống gian lận thường không chạy được.</li>
+<li>Trên macOS, mọi thứ đều vẽ bằng CPU.</li>
+<li>Chưa có file tải cho Mac chip Intel, và không hỗ trợ Windows.</li>
+<li>Muốn chơi game màn hình ngang trên Mac thì có một thử nghiệm riêng ở <a href="https://github.com/vuongpa/featherdroid/tree/macos">nhánh <code>macos</code></a>. Phần đó chưa được kiểm trên máy Mac.</li>
+</ul>
+<blockquote>
+<p><strong>Bảo mật.</strong> Container chạy với <code><span class="flag">--privileged</span></code>, gần như là giao quyền root trên máy đang chạy nó. Trên macOS máy đó là máy ảo, không chia sẻ thư mục nào với Mac của bạn. ADB chỉ nghe ở <code>127.0.0.1</code>. Đừng mở nó ra mạng, và đừng cài file APK bạn không tin tưởng.</p>
+</blockquote>
+</main>
+<footer>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/LICENSE">Giấy phép Apache-2.0</a>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/assets/noto-emoji/NOTICE">Logo ghép từ Noto Emoji</a>
+</footer>
+</div>
+</body>
+</html>

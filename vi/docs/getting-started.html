@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bắt đầu - featherdroid</title>
+<meta name="description" content="Android gọn nhẹ cho máy Linux yếu và để kiểm thử tự động trên macOS.">
+<link rel="icon" href="../../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<div class="window">
+<header>
+<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a href="../../docs/getting-started.html" lang="en" hreflang="en">English</a>
+</header>
+<nav><a href="../index.html">Trang chủ</a><a href="../download.html">Tải về</a><a href="getting-started.html" aria-current="page">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
+<div class="guide">
+<aside><ul><li><a href="install.html">Cài featherdroid</a></li><li><a href="getting-started.html" aria-current="page">Bắt đầu</a></li><li><a href="commands.html">Lệnh và cấu hình</a></li><li><a href="macos.html">macOS</a></li><li><a href="troubleshooting.html">Xử lý sự cố</a></li></ul></aside>
+<main>
+<h1 id="bắt-đầu">Bắt đầu</h1>
+<p>Bài này đi từ đầu tới cuối: bật Android, mở màn hình, cài một file APK rồi tắt đi. Các lệnh trên Linux và macOS giống nhau. Bạn cần <a href="install.html">cài featherdroid</a> trước.</p>
+<h2 id="1-chuẩn-bị-máy">1. Chuẩn bị máy</h2>
+<pre><code class="language-bash">featherdroid setup
+</code></pre>
+<p>Trên Linux, <code>setup</code> nạp module kernel <code>binder_linux</code> ngay lúc đó và cả ở những lần khởi động máy sau. Nó in ra ba lệnh <code>sudo</code> rồi mới chạy.</p>
+<p>Trên macOS, <code>setup</code> tạo một máy ảo tên <code>featherdroid</code>, cài Docker vào đó và tải Android. Máy Mac của bạn không cần <code>sudo</code>.</p>
+<p>Mỗi máy chỉ cần làm một lần.</p>
+<h2 id="2-kiểm-tra-máy">2. Kiểm tra máy</h2>
+<pre><code class="language-bash">featherdroid doctor
+</code></pre>
+<p>Mỗi dòng bắt đầu bằng <code>[ok]</code>, <code>[error]</code> hoặc <code>[missing]</code>. Dòng nào chưa <code>[ok]</code> thì kèm một dòng <code>Fix:<wbr></code> chỉ cách sửa. Đây là kết quả thật trên một máy Linux chưa chạy <code>setup</code> và chưa cài scrcpy:</p>
+<pre><code class="language-text">[ok]      docker: server 29.10.1
+[error]   binder: the kernel has not loaded binder
+          Fix: featherdroid setup
+[ok]      adb: Android Debug Bridge version 1.0.41
+[missing] scrcpy: not installed
+          Fix: sudo apt install scrcpy
+This machine is not ready. Fix the [error] items above.
+</code></pre>
+<p>Trên macOS thì <code>doctor</code> kiểm Lima, adb, máy ảo và scrcpy.</p>
+<p>Khi không còn dòng <code>[error]</code> nào thì đi tiếp.</p>
+<h2 id="3-bật-android">3. Bật Android</h2>
+<pre><code class="language-bash">featherdroid up
+</code></pre>
+<p><code>up</code> bật Android, chờ khởi động xong và tắt hiệu ứng chuyển động. Khi xong, <code>up</code> in ra thời gian khởi động và địa chỉ ADB.</p>
+<p>Trên Linux, lần đầu sẽ tải image redroid, khoảng 646 MB, giải ra chiếm 2,17 GB trên đĩa. Trên một máy ảo 2 nhân, 4 GB RAM, lần khởi động đầu mất 13,7 giây khi image đã tải sẵn.</p>
+<p>Trên macOS, <code>up</code> bật luôn máy ảo. Muốn tốn ít RAM nhất thì chạy <code>featherdroid up <span class="flag">--tier</span> test</code>. Trên Apple M4, <code>up</code> nguội với tier này mất 13,3 giây.</p>
+<h2 id="4-mở-màn-hình">4. Mở màn hình</h2>
+<pre><code class="language-bash">featherdroid screen
+</code></pre>
+<p>Một cửa sổ scrcpy tên <code>featherdroid</code> hiện ra. Bấm chuột là chạm vào màn hình.</p>
+<h2 id="5-cài-ứng-dụng">5. Cài ứng dụng</h2>
+<pre><code class="language-bash">featherdroid install app.apk
+</code></pre>
+<p>Thay <code>app.apk</code> bằng đường dẫn tới file của bạn. Image mặc định chỉ có 64-bit, nên file APK chỉ chứa thư viện 32-bit sẽ không cài được.</p>
+<h2 id="6-tắt-android">6. Tắt Android</h2>
+<pre><code class="language-bash">featherdroid down
+</code></pre>
+<p><code>down</code> xoá container, còn ứng dụng và dữ liệu vẫn giữ lại. Trên macOS nó tắt cả máy ảo nên RAM được trả lại. Lần <code>featherdroid up</code> sau sẽ thấy ứng dụng như cũ.</p>
+<p>Tiếp theo: <a href="commands.html">toàn bộ lệnh và các cấu hình</a>. Nếu vướng ở bước nào, xem <a href="troubleshooting.html">xử lý sự cố</a>.</p>
+</main>
+</div>
+<footer>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/LICENSE">Giấy phép Apache-2.0</a>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/assets/noto-emoji/NOTICE">Logo ghép từ Noto Emoji</a>
+</footer>
+</div>
+</body>
+</html>

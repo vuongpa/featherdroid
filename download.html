@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Download featherdroid - featherdroid</title>
+<meta name="description" content="Lightweight Android for low-end Linux machines and for automated tests on macOS.">
+<link rel="icon" href="logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="window">
+<header>
+<a class="brand" href="index.html"><img src="logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a href="vi/download.html" lang="vi" hreflang="vi">Tiếng Việt</a>
+</header>
+<nav><a href="index.html">Home</a><a href="download.html" aria-current="page">Download</a><a href="docs/getting-started.html">Documentation</a><a href="https://github.com/vuongpa/featherdroid">Source</a></nav>
+<main>
+<h1 id="download-featherdroid">Download featherdroid</h1>
+<div class="download">
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">Download 0.1.0 for Linux x86_64</a>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Download 0.1.0 for Mac, Apple Silicon</a>
+<p>Each tar.gz archive holds the program and its license</p>
+</div>
+
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it is</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">featherdroid-linux-x86_64.tar.gz</a></td>
+<td>Static program for Linux x86_64</td>
+</tr>
+<tr>
+<td><a href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz.sha256">featherdroid-linux-x86_64.tar.gz.sha256</a></td>
+<td>SHA-256 sum of the Linux archive</td>
+</tr>
+<tr>
+<td><a href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">featherdroid-macos-arm64.tar.gz</a></td>
+<td>Program for a Mac with Apple Silicon. Nobody has tried it with Android yet</td>
+</tr>
+<tr>
+<td><a href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz.sha256">featherdroid-macos-arm64.tar.gz.sha256</a></td>
+<td>SHA-256 sum of the macOS archive</td>
+</tr>
+<tr>
+<td><a href="https://github.com/vuongpa/featherdroid/releases">All releases</a></td>
+<td>Older versions and source archives</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="install-with-one-line">Install with one line</h2>
+<pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh
+</code></pre>
+<p>The <a href="https://github.com/vuongpa/featherdroid/blob/main/scripts/install.sh">install script</a> picks the file for your system, checks its SHA-256 sum, and copies the program to <code>~/<wbr>.local/<wbr>bin</code>. It does not use <code>sudo</code>.</p>
+<h2 id="check-and-install-by-hand-on-linux">Check and install by hand on Linux</h2>
+<p>Download the Linux archive and its sum into an empty directory, then run:</p>
+<pre><code class="language-bash">sha256sum -c featherdroid-linux-x86_64.tar.gz.sha256
+tar -xzf featherdroid-linux-x86_64.tar.gz
+install -Dm755 featherdroid ~/.local/bin/featherdroid
+</code></pre>
+<h2 id="check-and-install-by-hand-on-a-mac">Check and install by hand on a Mac</h2>
+<p>Download the macOS archive and its sum into an empty directory, then run:</p>
+<pre><code class="language-bash">shasum -a 256 -c featherdroid-macos-arm64.tar.gz.sha256
+tar -xzf featherdroid-macos-arm64.tar.gz
+mkdir -p ~/.local/bin
+install -m755 featherdroid ~/.local/bin/featherdroid
+</code></pre>
+<p>The program is not signed by an Apple developer. If macOS blocks a copy that you downloaded with a browser, run <code>xattr -d com.apple.quarantine featherdroid</code> before you install it.</p>
+<h2 id="what-the-machine-needs">What the machine needs</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Linux</th>
+<th>macOS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>x86_64 kernel with the <code>binder_linux</code> module</td>
+<td>Apple Silicon</td>
+</tr>
+<tr>
+<td>Docker</td>
+<td><a href="https://lima-vm.io">Lima</a></td>
+</tr>
+<tr>
+<td>adb</td>
+<td>adb</td>
+</tr>
+<tr>
+<td>scrcpy 1.25 or newer, to see the screen</td>
+<td>scrcpy, to see the screen</td>
+</tr>
+</tbody>
+</table></div>
+<p>The <a href="docs/install.html">install guide</a> has the commands, and tells you how to build from source or uninstall.</p>
+<h2 id="intel-mac-and-windows">Intel Mac and Windows</h2>
+<p>There is no download for an Intel Mac. You can <a href="docs/install.html#build-from-source">build from source</a>, but nobody has run featherdroid on one. Windows is not supported.</p>
+</main>
+<footer>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/LICENSE">Apache-2.0 license</a>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/assets/noto-emoji/NOTICE">Logo from Noto Emoji</a>
+</footer>
+</div>
+</body>
+</html>

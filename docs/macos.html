@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>macOS - featherdroid</title>
+<meta name="description" content="Lightweight Android for low-end Linux machines and for automated tests on macOS.">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="window">
+<header>
+<a class="brand" href="../index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a href="../vi/docs/macos.html" lang="vi" hreflang="vi">Tiếng Việt</a>
+</header>
+<nav><a href="../index.html">Home</a><a href="../download.html">Download</a><a href="getting-started.html" aria-current="page">Documentation</a><a href="https://github.com/vuongpa/featherdroid">Source</a></nav>
+<div class="guide">
+<aside><ul><li><a href="install.html">Install featherdroid</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="commands.html">Commands and tiers</a></li><li><a href="macos.html" aria-current="page">macOS</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li></ul></aside>
+<main>
+<h1 id="macos">macOS</h1>
+<p>featherdroid runs redroid on a Mac inside a small <a href="https://lima-vm.io">Lima</a> virtual machine. redroid is a container and needs a Linux kernel, so the virtual machine provides one. It runs Ubuntu 24.04 with Docker, the <code>binder_linux</code> module, and compressed swap. It shares no folder with your Mac.</p>
+<p>featherdroid has been measured on an Apple M4 with macOS 15.8.3 and Lima 2.3.1. Those runs used a build from source. Nobody has tried the macOS download with Android yet, and nobody has run featherdroid on an Intel Mac.</p>
+<h2 id="install">Install</h2>
+<pre><code class="language-bash">brew install lima android-platform-tools scrcpy
+curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh
+</code></pre>
+<p>See <a href="install.html">install featherdroid</a> for the manual steps.</p>
+<h2 id="run-android">Run Android</h2>
+<pre><code class="language-bash">featherdroid setup
+featherdroid up --tier test
+featherdroid install app.apk
+adb -s 127.0.0.1:5599 shell am start -n &lt;package&gt;/&lt;activity&gt;
+featherdroid down
+</code></pre>
+<p><code>setup</code> creates the virtual machine and downloads the Android image. The first <code>setup</code> took 203 s on a fast connection, and the virtual machine took 4.9 GB of disk.</p>
+<p><code>monkey</code> does not start apps on redroid, so use <code>am start</code>. To see the screen, run <code>featherdroid screen</code>.</p>
+<p><code>down</code> stops the virtual machine, which frees its memory. Your Android data stays on its disk.</p>
+<h2 id="memory-and-tiers">Memory and tiers</h2>
+<p>The tier sets the size of the virtual machine. Without <code><span class="flag">--tier</span></code>, a Mac with 12 GB of RAM or more gets <code>full</code>, so pass <code><span class="flag">--tier</span> test</code> for tests. If an app is killed for lack of memory there, use <code><span class="flag">--tier</span> lite</code>. A new tier takes effect after <code>featherdroid down</code>.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>VM memory</th>
+<th>VM CPUs</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test</code></td>
+<td>768 MiB</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>lite</code></td>
+<td>1.5 GiB</td>
+<td>up to 4</td>
+</tr>
+<tr>
+<td><code>standard</code></td>
+<td>3 GiB</td>
+<td>up to 4</td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>4 GiB</td>
+<td>up to 4</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="disabled-system-apps">Disabled system apps</h2>
+<p>To save memory, <code>up</code> disables system apps that tests rarely need, among them Bluetooth, telephony, printing, calendar, contacts, clock, camera, gallery, music, and backup. They stay disabled in that data volume. To turn one back on, run:</p>
+<pre><code class="language-bash">adb -s 127.0.0.1:5599 shell pm enable &lt;package&gt;
+</code></pre>
+<h2 id="graphics">Graphics</h2>
+<p>The CPU renders all graphics. A game that needs a graphics processor is slow or does not run.</p>
+<h2 id="measurements">Measurements</h2>
+<p>Apple M4 (10 cores, 16 GB RAM), macOS 15.8.3, Lima 2.3.1, <code>test</code> tier, F-Droid open, built from source. Median of 5 runs, with the range. The last column is the Android Emulator (ATD API 31, headless) that featherdroid used before, measured in alternating runs.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>What</th>
+<th>redroid in Lima</th>
+<th>Android Emulator</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Memory footprint of the VM process (<code>top</code>)</td>
+<td>777 MB (776 to 778)</td>
+<td>2415 MB (2411 to 2795)</td>
+</tr>
+<tr>
+<td>Helper processes, resident</td>
+<td>35 MB (32 to 74)</td>
+<td>20 MB (12 to 26)</td>
+</tr>
+<tr>
+<td>Idle CPU, percent of one core</td>
+<td>1.6 (1.0 to 2.9)</td>
+<td>3.6 (3.2 to 4.2)</td>
+</tr>
+<tr>
+<td>CPU seconds from start to 45 s after app launch</td>
+<td>16.4 (14.9 to 33.5)</td>
+<td>12.6 (12.1 to 27.5)</td>
+</tr>
+<tr>
+<td>Cold <code>up</code>, wall time</td>
+<td>13.3 s (13.0 to 41.5)</td>
+<td>9.9 s (8.9 to 19.1)</td>
+</tr>
+<tr>
+<td>Screen</td>
+<td>270x480, 120 dpi</td>
+<td>270x480, 120 dpi</td>
+</tr>
+</tbody>
+</table></div>
+<p>The redroid VM uses about a third of the memory and idles lower. It starts more slowly and spends more CPU while starting.</p>
+<h2 id="remove">Remove</h2>
+<p>This deletes your Android apps and data for good.</p>
+<pre><code class="language-bash">featherdroid down
+limactl delete featherdroid
+</code></pre>
+<h2 id="playing-a-landscape-game">Playing a landscape game</h2>
+<p>The <a href="https://github.com/vuongpa/featherdroid/tree/macos"><code>macos</code> branch</a> is a separate experiment that plays a landscape game with the Android Emulator, which has Google Play. It is not in the releases, and it has not been verified on a Mac.</p>
+<blockquote>
+<p><strong>Check the rules of your game first.</strong> A game may refuse to run on an emulator, or restrict or penalise accounts that play on one.</p>
+</blockquote>
+<p>The <a href="https://github.com/vuongpa/featherdroid/blob/macos/docs/macos.md">guide on that branch</a> has the steps to build it and install a game.</p>
+</main>
+</div>
+<footer>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/LICENSE">Apache-2.0 license</a>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/assets/noto-emoji/NOTICE">Logo from Noto Emoji</a>
+</footer>
+</div>
+</body>
+</html>

@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lệnh và cấu hình - featherdroid</title>
+<meta name="description" content="Android gọn nhẹ cho máy Linux yếu và để kiểm thử tự động trên macOS.">
+<link rel="icon" href="../../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+</head>
+<body>
+<div class="window">
+<header>
+<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a href="../../docs/commands.html" lang="en" hreflang="en">English</a>
+</header>
+<nav><a href="../index.html">Trang chủ</a><a href="../download.html">Tải về</a><a href="getting-started.html" aria-current="page">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
+<div class="guide">
+<aside><ul><li><a href="install.html">Cài featherdroid</a></li><li><a href="getting-started.html">Bắt đầu</a></li><li><a href="commands.html" aria-current="page">Lệnh và cấu hình</a></li><li><a href="macos.html">macOS</a></li><li><a href="troubleshooting.html">Xử lý sự cố</a></li></ul></aside>
+<main>
+<h1 id="lệnh-và-cấu-hình">Lệnh và cấu hình</h1>
+<pre><code class="language-bash">featherdroid &lt;command&gt;
+</code></pre>
+<p>Các lệnh trên Linux và macOS giống nhau.</p>
+<h2 id="các-lệnh">Các lệnh</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Lệnh</th>
+<th>Làm gì</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>doctor</code></td>
+<td>Kiểm tra những thứ featherdroid cần và chỉ cách sửa chỗ thiếu. Linux: Docker, binder, adb, scrcpy, cấu hình máy. macOS: Lima, adb, máy ảo, scrcpy, cấu hình máy</td>
+</tr>
+<tr>
+<td><code>setup</code></td>
+<td>Linux: nạp <code>binder_linux</code> ngay và ở mỗi lần khởi động, có dùng <code>sudo</code>, in từng lệnh ra trước khi chạy. macOS: tạo máy ảo và tải Android</td>
+</tr>
+<tr>
+<td><code>up</code></td>
+<td>Bật Android, chờ khởi động xong, tắt hiệu ứng chuyển động. Trên macOS còn tắt các ứng dụng hệ thống mà kiểm thử ít khi cần</td>
+</tr>
+<tr>
+<td><code>screen</code></td>
+<td>Mở màn hình bằng scrcpy</td>
+</tr>
+<tr>
+<td><code>install &lt;apk&gt;</code></td>
+<td>Cài một file APK</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>Cho biết Android chưa được tạo, đang chạy hay đã dừng</td>
+</tr>
+<tr>
+<td><code>down</code></td>
+<td>Xoá container, giữ lại dữ liệu. Trên macOS tắt cả máy ảo</td>
+</tr>
+<tr>
+<td><code>help</code></td>
+<td>In danh sách lệnh</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="tuỳ-chọn-của-up">Tuỳ chọn của <code>up</code></h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Tuỳ chọn</th>
+<th>Ý nghĩa</th>
+<th>Mặc định</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code><span class="flag">--tier</span> test</code>, <code>lite</code>, <code>standard</code> hoặc <code>full</code></td>
+<td>Cỡ màn hình, số khung hình và lượng RAM</td>
+<td>tự chọn theo máy</td>
+</tr>
+<tr>
+<td><code><span class="flag">--image</span> &lt;image&gt;</code></td>
+<td>Image redroid sẽ chạy</td>
+<td><code>redroid/<wbr>redroid:<wbr>12.0.0_64only-latest</code></td>
+</tr>
+<tr>
+<td><code><span class="flag">--port</span> &lt;port&gt;</code></td>
+<td>Cổng ADB trên <code>127.0.0.1</code></td>
+<td>5599</td>
+</tr>
+</tbody>
+</table></div>
+<p>Nếu Android đang chạy thì <code>up</code> dùng lại luôn và bỏ qua giá trị mới. Muốn đổi tuỳ chọn, chạy <code>featherdroid down</code> trước.</p>
+<p><code>up</code> chờ Android khởi động tối đa 180 giây.</p>
+<h2 id="các-cấu-hình-tier">Các cấu hình (tier)</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>Dùng khi nào</th>
+<th>Màn hình</th>
+<th>FPS</th>
+<th>Giới hạn RAM của container</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test</code></td>
+<td>Chỉ khi gọi <code><span class="flag">--tier</span> test</code>, dành cho kiểm thử tự động</td>
+<td>270x480, 120 dpi</td>
+<td>15</td>
+<td>2048 MB</td>
+</tr>
+<tr>
+<td><code>lite</code></td>
+<td>RAM dưới 5500 MB, hoặc từ 2 nhân trở xuống</td>
+<td>540x960, 240 dpi</td>
+<td>24</td>
+<td>2048 MB</td>
+</tr>
+<tr>
+<td><code>standard</code></td>
+<td>RAM dưới 12000 MB</td>
+<td>720x1280, 320 dpi</td>
+<td>30</td>
+<td>3072 MB</td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>Các máy còn lại</td>
+<td>1080x1920, 420 dpi</td>
+<td>60</td>
+<td>không giới hạn</td>
+</tr>
+</tbody>
+</table></div>
+<p>Trên macOS, tier còn quyết định cỡ máy ảo, và chính cỡ máy ảo mới là thứ giới hạn Android:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>RAM máy ảo</th>
+<th>CPU máy ảo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>test</code></td>
+<td>768 MiB</td>
+<td>1</td>
+</tr>
+<tr>
+<td><code>lite</code></td>
+<td>1,5 GiB</td>
+<td>tối đa 4</td>
+</tr>
+<tr>
+<td><code>standard</code></td>
+<td>3 GiB</td>
+<td>tối đa 4</td>
+</tr>
+<tr>
+<td><code>full</code></td>
+<td>4 GiB</td>
+<td>tối đa 4</td>
+</tr>
+</tbody>
+</table></div>
+<p>Máy Mac từ 12 GB RAM trở lên sẽ nhận <code>full</code> nếu bạn không truyền <code><span class="flag">--tier</span></code>.</p>
+<p>Trên Linux, đồ hoạ phần cứng chỉ dùng với driver <code>i915</code>, <code>xe</code>, <code>amdgpu</code> và <code>virtio_gpu</code>. Card khác, kể cả NVIDIA, sẽ vẽ bằng CPU. Trên macOS, mọi thứ đều vẽ bằng CPU.</p>
+<h2 id="tên-trên-máy-của-bạn">Tên trên máy của bạn</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Cái gì</th>
+<th>Tên</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Docker container</td>
+<td><code>featherdroid</code></td>
+</tr>
+<tr>
+<td>Docker volume chứa dữ liệu</td>
+<td><code>featherdroid-data</code></td>
+</tr>
+<tr>
+<td>Máy ảo, chỉ trên macOS</td>
+<td><code>featherdroid</code></td>
+</tr>
+<tr>
+<td>Địa chỉ ADB</td>
+<td><code>127.0.0.1:<wbr>5599</code>, hoặc cổng bạn chọn</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="mã-thoát">Mã thoát</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Mã</th>
+<th>Nghĩa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>Lệnh chạy thành công</td>
+</tr>
+<tr>
+<td>1</td>
+<td>Lệnh lỗi, hoặc <code>doctor</code> thấy <code>[error]</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td>Sai tên lệnh hoặc sai tham số</td>
+</tr>
+</tbody>
+</table></div>
+</main>
+</div>
+<footer>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/LICENSE">Giấy phép Apache-2.0</a>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/assets/noto-emoji/NOTICE">Logo ghép từ Noto Emoji</a>
+</footer>
+</div>
+</body>
+</html>

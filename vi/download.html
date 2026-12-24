@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tải featherdroid - featherdroid</title>
+<meta name="description" content="Android gọn nhẹ cho máy Linux yếu và để kiểm thử tự động trên macOS.">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="window">
+<header>
+<a class="brand" href="index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a href="../download.html" lang="en" hreflang="en">English</a>
+</header>
+<nav><a href="index.html">Trang chủ</a><a href="download.html" aria-current="page">Tải về</a><a href="docs/getting-started.html">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
+<main>
+<h1 id="tải-featherdroid">Tải featherdroid</h1>
+<div class="download">
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">Tải 0.1.0 cho Linux x86_64</a>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Tải 0.1.0 cho Mac chip Apple</a>
+<p>Mỗi gói tar.gz gồm chương trình và giấy phép</p>
+</div>
+
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>File</th>
+<th>Là gì</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">featherdroid-linux-x86_64.tar.gz</a></td>
+<td>Chương trình tĩnh cho Linux x86_64</td>
+</tr>
+<tr>
+<td><a href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz.sha256">featherdroid-linux-x86_64.tar.gz.sha256</a></td>
+<td>Mã SHA-256 của gói Linux</td>
+</tr>
+<tr>
+<td><a href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">featherdroid-macos-arm64.tar.gz</a></td>
+<td>Chương trình cho Mac chip Apple. Chưa ai chạy thử nó với Android</td>
+</tr>
+<tr>
+<td><a href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz.sha256">featherdroid-macos-arm64.tar.gz.sha256</a></td>
+<td>Mã SHA-256 của gói macOS</td>
+</tr>
+<tr>
+<td><a href="https://github.com/vuongpa/featherdroid/releases">Tất cả bản phát hành</a></td>
+<td>Các bản cũ và mã nguồn đóng gói</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="cài-bằng-một-dòng-lệnh">Cài bằng một dòng lệnh</h2>
+<pre><code class="language-bash">curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh
+</code></pre>
+<p><a href="https://github.com/vuongpa/featherdroid/blob/main/scripts/install.sh">Script cài đặt</a> chọn đúng file cho máy của bạn, kiểm tra mã SHA-256 rồi chép chương trình vào <code>~/<wbr>.local/<wbr>bin</code>. Script không dùng <code>sudo</code>.</p>
+<h2 id="tự-kiểm-tra-và-cài-thủ-công-trên-linux">Tự kiểm tra và cài thủ công trên Linux</h2>
+<p>Tải gói Linux và file mã vào một thư mục trống, rồi chạy:</p>
+<pre><code class="language-bash">sha256sum -c featherdroid-linux-x86_64.tar.gz.sha256
+tar -xzf featherdroid-linux-x86_64.tar.gz
+install -Dm755 featherdroid ~/.local/bin/featherdroid
+</code></pre>
+<h2 id="tự-kiểm-tra-và-cài-thủ-công-trên-mac">Tự kiểm tra và cài thủ công trên Mac</h2>
+<p>Tải gói macOS và file mã vào một thư mục trống, rồi chạy:</p>
+<pre><code class="language-bash">shasum -a 256 -c featherdroid-macos-arm64.tar.gz.sha256
+tar -xzf featherdroid-macos-arm64.tar.gz
+mkdir -p ~/.local/bin
+install -m755 featherdroid ~/.local/bin/featherdroid
+</code></pre>
+<p>Chương trình không được ký bằng chứng chỉ nhà phát triển của Apple. Nếu bạn tải bằng trình duyệt và bị macOS chặn, chạy <code>xattr -d com.apple.quarantine featherdroid</code> trước khi cài.</p>
+<h2 id="máy-cần-có-gì">Máy cần có gì</h2>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Linux</th>
+<th>macOS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kernel x86_64 có module <code>binder_linux</code></td>
+<td>Chip Apple</td>
+</tr>
+<tr>
+<td>Docker</td>
+<td><a href="https://lima-vm.io">Lima</a></td>
+</tr>
+<tr>
+<td>adb</td>
+<td>adb</td>
+</tr>
+<tr>
+<td>scrcpy 1.25 trở lên, để nhìn thấy màn hình</td>
+<td>scrcpy, để nhìn thấy màn hình</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="docs/install.html">Hướng dẫn cài đặt</a> có đủ lệnh, kèm cách build từ mã nguồn và gỡ bỏ.</p>
+<h2 id="mac-chip-intel-và-windows">Mac chip Intel và Windows</h2>
+<p>Chưa có file tải cho Mac chip Intel. Bạn có thể <a href="docs/install.html#tự-build-từ-mã-nguồn">tự build từ mã nguồn</a>, nhưng chưa ai chạy featherdroid trên máy đó. Không hỗ trợ Windows.</p>
+</main>
+<footer>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/LICENSE">Giấy phép Apache-2.0</a>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/assets/noto-emoji/NOTICE">Logo ghép từ Noto Emoji</a>
+</footer>
+</div>
+</body>
+</html>

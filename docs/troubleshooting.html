@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Troubleshooting - featherdroid</title>
+<meta name="description" content="Lightweight Android for low-end Linux machines and for automated tests on macOS.">
+<link rel="icon" href="../logo.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div class="window">
+<header>
+<a class="brand" href="../index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a href="../vi/docs/troubleshooting.html" lang="vi" hreflang="vi">Tiếng Việt</a>
+</header>
+<nav><a href="../index.html">Home</a><a href="../download.html">Download</a><a href="getting-started.html" aria-current="page">Documentation</a><a href="https://github.com/vuongpa/featherdroid">Source</a></nav>
+<div class="guide">
+<aside><ul><li><a href="install.html">Install featherdroid</a></li><li><a href="getting-started.html">Getting started</a></li><li><a href="commands.html">Commands and tiers</a></li><li><a href="macos.html">macOS</a></li><li><a href="troubleshooting.html" aria-current="page">Troubleshooting</a></li></ul></aside>
+<main>
+<h1 id="troubleshooting">Troubleshooting</h1>
+<p>Run <code>featherdroid doctor</code> first. It names what is missing and prints a <code>Fix:<wbr></code> line.</p>
+<h2 id="linux-the-kernel-has-not-loaded-binder">Linux: the kernel has not loaded binder</h2>
+<pre><code class="language-text">[error]   binder: the kernel has not loaded binder
+          Fix: featherdroid setup
+</code></pre>
+<p>Run <code>featherdroid setup</code>. Then check that the kernel lists binder:</p>
+<pre><code class="language-bash">grep -w binder /proc/filesystems
+</code></pre>
+<p>The command prints a line that ends with <code>binder</code>.</p>
+<p>If <code>setup</code> reports that the module <code>binder_linux</code> is not found, install the extra kernel modules and run <code>setup</code> again:</p>
+<pre><code class="language-bash">sudo apt install linux-modules-extra-$(uname -r)
+featherdroid setup
+</code></pre>
+<p>redroid cannot run on a kernel that has no binder module.</p>
+<h2 id="linux-docker-says-permission-denied">Linux: Docker says permission denied</h2>
+<p>Your user is not in the <code>docker</code> group, or the group is not active yet.</p>
+<pre><code class="language-bash">sudo usermod -aG docker $USER
+</code></pre>
+<p>Log out and back in, then run <code>featherdroid doctor</code> again.</p>
+<h2 id="linux-docker-is-not-running">Linux: Docker is not running</h2>
+<p>If <code>doctor</code> reports that it cannot connect to the Docker daemon, start it:</p>
+<pre><code class="language-bash">sudo systemctl enable --now docker
+</code></pre>
+<h2 id="macos-lima-or-adb-is-not-installed">macOS: Lima or adb is not installed</h2>
+<p><code>doctor</code> reports <code>limactl</code> or <code>adb</code> as an <code>[error]</code>. Install them:</p>
+<pre><code class="language-bash">brew install lima android-platform-tools
+</code></pre>
+<h2 id="macos-the-virtual-machine-is-not-created">macOS: the virtual machine is not created</h2>
+<p><code>doctor</code> reports <code>virtual machine</code> as <code>[missing]</code>. Run <code>featherdroid setup</code>. <code>featherdroid up</code> also creates it on its first run.</p>
+<h2 id="macos-an-app-is-killed-for-lack-of-memory">macOS: an app is killed for lack of memory</h2>
+<p>The <code>test</code> tier is small. Start again with a bigger virtual machine:</p>
+<pre><code class="language-bash">featherdroid down
+featherdroid up --tier lite
+</code></pre>
+<h2 id="scrcpy-is-not-installed">scrcpy is not installed</h2>
+<p>Only <code>featherdroid screen</code> needs scrcpy. The other commands work without it. On Linux run <code>sudo apt install scrcpy</code>. On macOS run <code>brew install scrcpy</code>. featherdroid expects scrcpy 1.25 or newer.</p>
+<h2 id="android-stops-or-does-not-finish-booting">Android stops or does not finish booting</h2>
+<p><code>up</code> prints the last lines of the container log. To read more on Linux, run:</p>
+<pre><code class="language-bash">docker logs featherdroid
+sudo dmesg | tail -n 30
+</code></pre>
+<p>On macOS, both logs are inside the virtual machine:</p>
+<pre><code class="language-bash">limactl shell featherdroid sudo docker logs featherdroid
+limactl shell featherdroid sudo dmesg | tail -n 30
+</code></pre>
+<p>Then start from a new container:</p>
+<pre><code class="language-bash">featherdroid down
+featherdroid up
+</code></pre>
+<h2 id="port-5599-is-already-in-use">Port 5599 is already in use</h2>
+<p>Pick another port:</p>
+<pre><code class="language-bash">featherdroid down
+featherdroid up --port 6000
+</code></pre>
+<h2 id="an-apk-does-not-install">An APK does not install</h2>
+<p>The default image is 64-bit only. An APK that holds only 32-bit libraries does not install.</p>
+<h2 id="an-app-does-not-start-from-a-test-script">An app does not start from a test script</h2>
+<p><code>monkey</code> does not start apps on redroid. Use <code>adb shell am start -n &lt;package&gt;/<wbr>&lt;activity&gt;</code>.</p>
+<h2 id="an-app-or-a-game-refuses-to-run">An app or a game refuses to run</h2>
+<p>redroid has no Google Play. Apps that check Play Integrity, and games with anti-cheat, usually do not work.</p>
+<h2 id="start-again-with-an-empty-android">Start again with an empty Android</h2>
+<p>This deletes your Android apps and data for good.</p>
+<p>On Linux:</p>
+<pre><code class="language-bash">featherdroid down
+docker volume rm featherdroid-data
+featherdroid up
+</code></pre>
+<p>On macOS:</p>
+<pre><code class="language-bash">featherdroid down
+limactl delete featherdroid
+featherdroid setup
+</code></pre>
+<p>If your problem is not here, <a href="https://github.com/vuongpa/featherdroid/issues">open an issue</a> and include the output of <code>featherdroid doctor</code>.</p>
+</main>
+</div>
+<footer>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/LICENSE">Apache-2.0 license</a>
+<a href="https://github.com/vuongpa/featherdroid/blob/main/assets/noto-emoji/NOTICE">Logo from Noto Emoji</a>
+</footer>
+</div>
+</body>
+</html>
