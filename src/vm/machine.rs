@@ -23,7 +23,7 @@ impl Resources {
         let shared = host_cores.min(MAX_CPUS);
         let (memory, cpus) = match tier {
             Tier::Test => ("768MiB", TEST_CPUS),
-            Tier::Lite => ("1536MiB", shared),
+            Tier::Lite | Tier::Game => ("1536MiB", shared),
             Tier::Standard => ("3GiB", shared),
             Tier::Full => ("4GiB", shared),
         };

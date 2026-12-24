@@ -5,10 +5,21 @@ use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::Duration;
 
-use crate::engine::Status;
+use crate::doctor::Check;
+use crate::emulator::Installation;
+use crate::emulator::avd::Avd;
+use crate::emulator::engine::EmulatorEngine;
+use crate::emulator::provision::EmulatorProvision;
+use crate::emulator::sdk::AndroidSdk;
+use crate::engine::{LaunchSpec, Status};
+use crate::failure::Failure;
 use crate::host::Host;
+use crate::provision::Provision;
 use crate::shell::{Output, Shell};
+use crate::tier::Tier;
+use crate::up::BootPolicy;
 use crate::vm::machine::State;
 
 pub struct FakeRoot(PathBuf);
@@ -111,6 +122,13 @@ impl Shell for FakeShell {
 
     fn attach(&self, program: &str, args: &[&str]) -> io::Result<bool> {
         self.capture(program, args).map(|output| output.success)
+    }
+
+    fn spawn(&self, program: &str, args: &[&str], _log: &Path) -> io::Result<u32> {
+        let call = format!("spawn {program} {}", args.join(" "));
+        self.calls.borrow_mut().push(call.clone());
+        let output = (self.respond)(&call)?;
+        output.stdout.trim().parse().map_err(io::Error::other)
     }
 }
 
@@ -277,5 +295,147 @@ impl FakeDocker {
             ["docker", "logs", ..] => ok("init: critical service crashed\n"),
             _ => ok(""),
         }
+    }
+}
+
+pub fn game(cores: usize, memory: Option<u32>) -> LaunchSpec {
+    LaunchSpec {
+        host: Host { cores, ..host() },
+        tier: Tier::Game,
+        image: None,
+        port: None,
+        memory,
+    }
+}
+
+const EMULATOR_PID: &str = "4242";
+const AVD_CONFIG: &str = "avd/featherdroid.avd/config.ini";
+
+pub struct FakeSdk {
+    root: Rc<FakeRoot>,
+    command: Rc<RefCell<Option<String>>>,
+    obeys_quit: Rc<Cell<bool>>,
+}
+
+pub struct FakePlatform;
+
+impl Provision for FakePlatform {
+    fn host(&self) -> Result<Host, Failure> {
+        Ok(host())
+    }
+
+    fn required_checks(&self, _host: &Host) -> Vec<Check> {
+        Vec::new()
+    }
+
+    fn optional_checks(&self, _host: &Host) -> Vec<Check> {
+        Vec::new()
+    }
+
+    fn setup(&self) -> Result<(), Failure> {
+        Ok(())
+    }
+}
+
+impl FakeSdk {
+    pub fn empty() -> FakeSdk {
+        FakeSdk {
+            root: Rc::new(FakeRoot::new()),
+            command: Rc::default(),
+            obeys_quit: Rc::new(Cell::new(true)),
+        }
+    }
+
+    pub fn with_tools() -> FakeSdk {
+        let sdk = FakeSdk::empty();
+        for tool in [
+            "sdk/cmdline-tools/latest/bin/sdkmanager",
+            "sdk/cmdline-tools/latest/bin/avdmanager",
+            "sdk/emulator/emulator",
+        ] {
+            sdk.root.file(tool, "");
+        }
+        sdk
+    }
+
+    pub fn ready() -> FakeSdk {
+        let sdk = FakeSdk::with_tools();
+        sdk.root.file(AVD_CONFIG, "PlayStore.enabled=true\n");
+        sdk
+    }
+
+    pub fn root(&self) -> String {
+        self.root.path().join("sdk").display().to_string()
+    }
+
+    pub fn avd_home(&self) -> String {
+        self.root.path().join("avd").display().to_string()
+    }
+
+    pub fn config(&self) -> String {
+        fs::read_to_string(self.root.path().join(AVD_CONFIG)).unwrap()
+    }
+
+    pub fn die(&self) {
+        self.command.replace(None);
+    }
+
+    pub fn replace_with(&self, command: &str) {
+        self.command.replace(Some(command.to_string()));
+    }
+
+    pub fn ignore_quit_requests(&self) {
+        self.obeys_quit.set(false);
+    }
+
+    fn installation(&self) -> Installation {
+        Installation {
+            mac: true,
+            abi: "arm64-v8a",
+            sdk: AndroidSdk::locate(true, Some(self.root().into()), &[]),
+            avd: Avd::new(self.avd_home().into()),
+            state_directory: self.root.path().join("state"),
+        }
+    }
+
+    pub fn engine<'a>(&self, shell: &'a FakeShell) -> EmulatorEngine<'a> {
+        let shutdown = BootPolicy {
+            deadline: Duration::ZERO,
+            interval: Duration::ZERO,
+        };
+        EmulatorEngine::new(shell, self.installation(), shutdown)
+    }
+
+    pub fn provision<'a>(
+        &self,
+        shell: &'a FakeShell,
+        platform: &'a FakePlatform,
+    ) -> EmulatorProvision<'a> {
+        EmulatorProvision::new(shell, self.installation(), platform)
+    }
+
+    pub fn shell(&self) -> FakeShell {
+        let root = self.root.clone();
+        let command = self.command.clone();
+        let obeys_quit = self.obeys_quit.clone();
+        FakeShell::new(move |call| {
+            if let Some(launch) = call.strip_prefix("spawn env ") {
+                command.replace(Some(launch.to_string()));
+                return ok(EMULATOR_PID);
+            }
+            if call.starts_with("ps ") {
+                return match command.borrow().as_deref() {
+                    Some(running) => ok(running),
+                    None => fail(""),
+                };
+            }
+            if call.ends_with("emu kill") && obeys_quit.get() || call.starts_with("kill ") {
+                command.replace(None);
+            }
+            if call.contains("avdmanager create avd") {
+                root.file(AVD_CONFIG, "PlayStore.enabled=true\n");
+            }
+            ok("")
+        })
     }
 }

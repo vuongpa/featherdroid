@@ -1,6 +1,6 @@
 use crate::failure::Failure;
 use crate::host::Host;
-use crate::tier::Tier;
+use crate::tier::{Profile, Tier};
 
 #[derive(Debug, Clone)]
 pub struct LaunchSpec {
@@ -8,6 +8,17 @@ pub struct LaunchSpec {
     pub tier: Tier,
     pub image: Option<String>,
     pub port: Option<u16>,
+    pub memory: Option<u32>,
+}
+
+impl LaunchSpec {
+    pub fn profile(&self) -> Profile {
+        let profile = self.tier.profile();
+        Profile {
+            memory_limit: self.memory.or(profile.memory_limit),
+            ..profile
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -31,6 +42,8 @@ pub struct Wording {
     pub shut_down: &'static str,
     pub mirror_install: &'static str,
     pub setup_usage: &'static str,
+    pub screen_hint: &'static str,
+    pub reused: &'static str,
 }
 
 pub trait Engine {

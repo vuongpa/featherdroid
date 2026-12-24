@@ -1,5 +1,7 @@
 use crate::tier::Tier;
 
+const MINIMUM_MEMORY_MB: u32 = 1024;
+
 pub fn usage(setup: &str) -> String {
     format!(
         "Usage: featherdroid <command>
@@ -12,7 +14,12 @@ pub fn usage(setup: &str) -> String {
   install <apk>          install an APK file
   status                 show the current state
   down                   shut Android down and keep its data
-  help                   show this help"
+  app                    create a macOS app that starts the game screen
+  help                   show this help
+
+Add --game to a command to use the Android Emulator, with Google Play and
+hardware graphics: a 640x360 screen for one landscape game.
+  up --game [--memory <MB>]     2048 MB unless you say otherwise"
     )
 }
 
@@ -24,6 +31,7 @@ pub enum Command {
         tier: Option<Tier>,
         image: Option<String>,
         port: Option<u16>,
+        memory: Option<u32>,
     },
     Screen,
     Install {
@@ -36,6 +44,51 @@ pub enum Command {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct UsageError(pub String);
+
+#[derive(Debug, PartialEq, Eq)]
+pub enum Invocation {
+    App,
+    Run(Command),
+    Game(Command),
+}
+
+pub fn parse_invocation(args: &[String]) -> Result<Invocation, UsageError> {
+    if let Some((name, rest)) = args.split_first()
+        && name == "app"
+    {
+        return match rest.first() {
+            None => Ok(Invocation::App),
+            Some(extra) => Err(unexpected(extra)),
+        };
+    }
+    let rest: Vec<String> = args
+        .iter()
+        .filter(|arg| *arg != "--game")
+        .cloned()
+        .collect();
+    let game = rest.len() < args.len();
+    match parse(&rest)? {
+        Command::Up {
+            tier: None,
+            image: None,
+            port: None,
+            memory,
+        } if game => Ok(Invocation::Game(Command::Up {
+            tier: Some(Tier::Game),
+            image: None,
+            port: None,
+            memory,
+        })),
+        Command::Up { .. } if game => Err(UsageError(
+            "--tier, --image and --port do not apply with --game".into(),
+        )),
+        Command::Up {
+            memory: Some(_), ..
+        } => Err(UsageError("--memory needs --game".into())),
+        command if game => Ok(Invocation::Game(command)),
+        command => Ok(Invocation::Run(command)),
+    }
+}
 
 pub fn parse(args: &[String]) -> Result<Command, UsageError> {
     let Some((name, rest)) = args.split_first() else {
@@ -74,9 +127,10 @@ fn parse_up(rest: &[String]) -> Result<Command, UsageError> {
     let mut tier = None;
     let mut image = None;
     let mut port = None;
+    let mut memory = None;
     let mut args = rest.iter();
     while let Some(flag) = args.next() {
-        if !matches!(flag.as_str(), "--tier" | "--image" | "--port") {
+        if !matches!(flag.as_str(), "--tier" | "--image" | "--port" | "--memory") {
             return Err(unexpected(flag));
         }
         let value = args
@@ -86,10 +140,16 @@ fn parse_up(rest: &[String]) -> Result<Command, UsageError> {
         match flag.as_str() {
             "--tier" => tier = Some(parse_tier(value)?),
             "--image" => image = Some(value.clone()),
+            "--memory" => memory = Some(parse_memory(value)?),
             _ => port = Some(parse_port(value)?),
         }
     }
-    Ok(Command::Up { tier, image, port })
+    Ok(Command::Up {
+        tier,
+        image,
+        port,
+        memory,
+    })
 }
 
 fn parse_tier(value: &str) -> Result<Tier, UsageError> {
@@ -106,6 +166,18 @@ fn parse_port(value: &str) -> Result<u16, UsageError> {
         .ok()
         .filter(|port| *port != 0)
         .ok_or_else(|| UsageError(format!("Invalid port: {value}")))
+}
+
+fn parse_memory(value: &str) -> Result<u32, UsageError> {
+    value
+        .parse()
+        .ok()
+        .filter(|megabytes| *megabytes >= MINIMUM_MEMORY_MB)
+        .ok_or_else(|| {
+            UsageError(format!(
+                "Invalid memory: {value} (give {MINIMUM_MEMORY_MB} MB or more)"
+            ))
+        })
 }
 
 fn unexpected(arg: &str) -> UsageError {
@@ -128,7 +200,8 @@ mod tests {
             Ok(Command::Up {
                 tier: None,
                 image: None,
-                port: None
+                port: None,
+                memory: None,
             })
         );
     }
@@ -148,9 +221,46 @@ mod tests {
             Ok(Command::Up {
                 tier: Some(Tier::Full),
                 image: Some("redroid/redroid:13.0.0-latest".into()),
-                port: Some(6000)
+                port: Some(6000),
+                memory: None,
             })
         );
+    }
+
+    fn invoke(line: &str) -> Result<Invocation, UsageError> {
+        let args: Vec<String> = line.split_whitespace().map(String::from).collect();
+        parse_invocation(&args)
+    }
+
+    #[test]
+    fn the_game_flag_picks_the_game_tier_wherever_it_stands() {
+        let expected = Ok(Invocation::Game(Command::Up {
+            tier: Some(Tier::Game),
+            image: None,
+            port: None,
+            memory: Some(3072),
+        }));
+
+        assert_eq!(invoke("up --game --memory 3072"), expected);
+        assert_eq!(invoke("up --memory 3072 --game"), expected);
+        assert_eq!(invoke("down --game"), Ok(Invocation::Game(Command::Down)));
+        assert_eq!(invoke("down"), Ok(Invocation::Run(Command::Down)));
+        assert_eq!(invoke("app"), Ok(Invocation::App));
+    }
+
+    #[test]
+    fn options_that_do_not_fit_the_engine_are_rejected() {
+        for line in [
+            "up --game --tier full",
+            "up --game --port 6000",
+            "up --game --image redroid/redroid:13.0.0-latest",
+            "up --memory 3072",
+            "up --game --memory 512",
+            "up --tier game",
+            "app now",
+        ] {
+            assert!(invoke(line).is_err(), "{line}");
+        }
     }
 
     #[test]

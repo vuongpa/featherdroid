@@ -17,7 +17,10 @@ The commands are the same on Linux and macOS.
 | `install <apk>` | Installs an APK file |
 | `status` | Shows whether Android is not created, running, or stopped |
 | `down` | Removes the container and keeps the data. On macOS it also stops the virtual machine |
+| `app` | macOS only: creates `~/Applications/Featherdroid.app`, which runs `up --game` |
 | `help` | Shows the list of commands |
+
+Add `--game` to `doctor`, `setup`, `up`, `screen`, `install`, `status` or `down` to use the Android Emulator. See [playing a landscape game](macos.md#playing-a-landscape-game). With `--game`, `up` takes only `--memory <MB>` (1024 or more, 2048 by default), and the ADB serial is `emulator-5580`.
 
 ## Options of `up`
 

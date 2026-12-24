@@ -60,7 +60,12 @@ Usage: featherdroid <command>
   install <apk>          install an APK file
   status                 show the current state
   down                   shut Android down and keep its data
+  app                    create a macOS app that starts the game screen
   help                   show this help
+
+Add --game to a command to use the Android Emulator, with Google Play and
+hardware graphics: a 640x360 screen for one landscape game.
+  up --game [--memory <MB>]     2048 MB unless you say otherwise
 ```
 
 <p class="caption">featherdroid doctor, trên máy Linux còn thiếu bước setup và scrcpy</p>
@@ -105,9 +110,9 @@ featherdroid tốn khoảng một phần ba bộ nhớ. Đổi lại nó khởi 
 ## Nên biết trước khi cài
 
 - Image mặc định chỉ có 64-bit. File APK chỉ chứa thư viện 32-bit sẽ không cài được.
-- Không có Google Play. Ứng dụng kiểm Play Integrity và game có chống gian lận thường không chạy được.
+- redroid không có Google Play. Ứng dụng kiểm Play Integrity và game có chống gian lận thường không chạy được ở đó.
 - Trên macOS, mọi thứ đều vẽ bằng CPU.
 - Chưa có file tải cho Mac chip Intel, và không hỗ trợ Windows.
-- Muốn chơi game màn hình ngang trên Mac thì có một thử nghiệm riêng ở [nhánh `macos`](https://github.com/vuongpa/featherdroid/tree/macos). Phần đó chưa được kiểm trên máy Mac.
+- Muốn chơi game màn hình ngang thì thêm `--game`: lệnh này chạy Android Emulator có Google Play. Chưa được thử trên máy Mac. Xem [hướng dẫn macOS](../../../docs/vi/macos.md).
 
 > **Bảo mật.** Container chạy với `--privileged`, gần như là giao quyền root trên máy đang chạy nó. Trên macOS máy đó là máy ảo, không chia sẻ thư mục nào với Mac của bạn. ADB chỉ nghe ở `127.0.0.1`. Đừng mở nó ra mạng, và đừng cài file APK bạn không tin tưởng.

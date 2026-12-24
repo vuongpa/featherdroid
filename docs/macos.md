@@ -78,8 +78,32 @@ limactl delete featherdroid
 
 ## Playing a landscape game
 
-The [`macos` branch](https://github.com/vuongpa/featherdroid/tree/macos) is a separate experiment that plays a landscape game with the Android Emulator, which has Google Play. It is not in the releases, and it has not been verified on a Mac.
+`--game` runs the Android Emulator instead of redroid. It has Google Play and hardware graphics, on a 640x360 screen capped at 30 fps. It has no sound. It is in the releases since 0.2.0. It has not been tried on a Mac yet, and no game has been tried.
 
-> **Check the rules of your game first.** A game may refuse to run on an emulator, or restrict or penalise accounts that play on one.
+> **Check the rules of your game first.** A game may refuse to run on an emulator, or restrict or penalise accounts that play on one. featherdroid does not hide the emulator and does not spoof the device.
 
-The [guide on that branch](https://github.com/vuongpa/featherdroid/blob/macos/docs/macos.md) has the steps to build it and install a game.
+```bash
+brew install --cask android-commandlinetools temurin
+curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh
+featherdroid setup --game
+featherdroid up --game
+```
+
+`setup --game` downloads the emulator and an Android 11 image with Google Play, several GB. Accept the licenses when asked. Then sign in to **Play Store** in the emulator window, install the game, and open it. A mouse click is a tap.
+
+`featherdroid app` creates `~/Applications/Featherdroid.app`, which starts the game screen when you open it. Its output goes to `~/.local/share/featherdroid/launcher.log`.
+
+`featherdroid down --game` shuts it down and keeps your data.
+
+If a game closes on its own or does not load, give Android more memory:
+
+```bash
+featherdroid down --game
+featherdroid up --game --memory 3072
+```
+
+The app from `featherdroid app` always uses 2048 MB.
+
+`up --game` turns off animations and disables what a game does not use, among them YouTube, Maps, Photos, Gmail, Meet, Android Auto, Bluetooth, printing and speech. Play Store, Play services, Chrome, the keyboard and the launcher stay.
+
+It also runs on Linux x86_64. There, with software rendering and no window, a cold start took 40 s and the emulator used 3.1 GB of memory.

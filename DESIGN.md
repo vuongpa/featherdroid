@@ -33,6 +33,10 @@ redroid is a container, not a virtual machine. macOS has no Linux kernel to shar
 - Unused system apps are disabled once per data volume.
 - Tried and dropped: `ro.config.low_ram=true` (16 low-memory kills against 0 to 2), disabling SystemUI (boot went from about 3 s to 32 s).
 
+## Game screen
+
+`--game` selects `emulator/`: the Android Emulator with a Google Play image. It is a separate `Engine` and `Provision`, not a redroid variant, because it needs hardware graphics and Google Play. `SdkShell` points `adb` at the SDK copy, so the app bundle works without a shell `PATH`. The profile is 640x360, 120 dpi, 30 fps and 2048 MB. On Linux with software rendering, going there from 960x540, 60 fps and 3072 MB cut host memory from 4.4 GB to 3.1 GB. Disabling more system apps did not change memory beyond the spread between runs.
+
 ## Commands
 
 `doctor`, `setup`, `up [--tier] [--image] [--port]`, `screen`, `install <apk>`, `status`, `down`.

@@ -78,8 +78,8 @@ The redroid VM uses about a third of the memory and idles lower. It starts more 
 ## Limits
 
 - The default image is 64-bit only. APKs that ship only 32-bit libraries do not install.
-- There is no Google Play. Apps that check Play Integrity and games with anti-cheat usually do not work.
-- On macOS, the CPU renders all graphics.
+- redroid has no Google Play. Apps that check Play Integrity and games with anti-cheat usually do not work there.
+- On macOS, the CPU renders all graphics without `--game`.
 - `monkey` does not start apps on redroid. Use `adb shell am start`.
 - Windows is not supported.
 
@@ -89,7 +89,12 @@ The container runs with `--privileged`, which is close to giving it root on the 
 
 ## Playing a landscape game on a Mac
 
-The [`macos` branch](https://github.com/vuongpa/featherdroid/tree/macos) is a separate experiment that plays a landscape game with the Android Emulator. It is not in the releases, and it has not been verified on a Mac. A game may refuse to run on an emulator, or penalise accounts that play on one, so check its rules first. Its [guide](https://github.com/vuongpa/featherdroid/blob/macos/docs/macos.md) has the steps.
+`--game` runs the Android Emulator, which has Google Play and hardware graphics, on a small landscape screen. It has not been tried on a Mac yet. A game may refuse to run on an emulator, or penalise accounts that play on one, so check its rules first. The [guide](docs/macos.md#playing-a-landscape-game) has the steps.
+
+```bash
+featherdroid setup --game
+featherdroid up --game
+```
 
 ## Documentation
 

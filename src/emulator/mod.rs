@@ -1,0 +1,30 @@
+use std::path::PathBuf;
+
+use crate::emulator::avd::Avd;
+use crate::emulator::sdk::AndroidSdk;
+
+pub mod avd;
+pub mod bundle;
+pub mod engine;
+pub mod process;
+pub mod provision;
+pub mod sdk;
+pub mod shell;
+pub mod trim;
+
+#[derive(Debug, Clone)]
+pub struct Installation {
+    pub mac: bool,
+    pub abi: &'static str,
+    pub sdk: AndroidSdk,
+    pub avd: Avd,
+    pub state_directory: PathBuf,
+}
+
+pub fn abi_for(arch: &str) -> &'static str {
+    if arch == "aarch64" {
+        "arm64-v8a"
+    } else {
+        "x86_64"
+    }
+}

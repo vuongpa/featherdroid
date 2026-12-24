@@ -60,7 +60,12 @@ Usage: featherdroid <command>
   install <apk>          install an APK file
   status                 show the current state
   down                   shut Android down and keep its data
+  app                    create a macOS app that starts the game screen
   help                   show this help
+
+Add --game to a command to use the Android Emulator, with Google Play and
+hardware graphics: a 640x360 screen for one landscape game.
+  up --game [--memory <MB>]     2048 MB unless you say otherwise
 ```
 
 <p class="caption">featherdroid doctor, on a Linux machine that still needs setup and scrcpy</p>
@@ -105,9 +110,9 @@ featherdroid uses about a third of the memory. It starts more slowly and spends 
 ## Before you install
 
 - The default image is 64-bit only. APKs that ship only 32-bit libraries do not install.
-- There is no Google Play. Apps that check Play Integrity and games with anti-cheat usually do not work.
-- On macOS, the CPU renders all graphics.
+- redroid has no Google Play. Apps that check Play Integrity and games with anti-cheat usually do not work there.
+- On macOS, the CPU renders all graphics without `--game`.
 - There is no download for an Intel Mac, and Windows is not supported.
-- To play a landscape game on a Mac, there is a separate experiment on the [`macos` branch](https://github.com/vuongpa/featherdroid/tree/macos). It has not been verified on a Mac.
+- To play a landscape game, add `--game`: it runs the Android Emulator with Google Play. It has not been tried on a Mac yet. See the [macOS guide](../../../docs/macos.md).
 
 > **Security.** The container runs with `--privileged`, which is close to giving it root on the machine that runs it. On macOS that machine is the virtual machine, which shares no folder with your Mac. ADB listens on `127.0.0.1` only. Do not expose it to the network, and do not install APKs you do not trust.

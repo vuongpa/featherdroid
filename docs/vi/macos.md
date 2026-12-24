@@ -78,8 +78,32 @@ limactl delete featherdroid
 
 ## Chơi game màn hình ngang
 
-[Nhánh `macos`](https://github.com/vuongpa/featherdroid/tree/macos) là một thử nghiệm riêng, dùng Android Emulator có Google Play để chơi game màn hình ngang. Phần này không nằm trong bản phát hành và chưa được kiểm trên máy Mac.
+`--game` dùng Android Emulator thay cho redroid. Bản này có Google Play và đồ hoạ phần cứng, màn hình 640x360, tối đa 30 khung hình mỗi giây, không có tiếng. Có trong bản phát hành từ 0.2.0. Chưa được thử trên máy Mac và chưa thử game nào.
 
-> **Đọc luật của game trước.** Có game không chạy trên emulator, có game hạn chế hoặc phạt tài khoản chơi trên emulator.
+> **Đọc luật của game trước.** Có game không chạy trên emulator, có game hạn chế hoặc phạt tài khoản chơi trên emulator. featherdroid không giấu việc đang dùng emulator và không giả thiết bị.
 
-Cách build và cài game nằm trong [hướng dẫn của nhánh đó](https://github.com/vuongpa/featherdroid/blob/macos/docs/macos.md), viết bằng tiếng Anh.
+```bash
+brew install --cask android-commandlinetools temurin
+curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh
+featherdroid setup --game
+featherdroid up --game
+```
+
+`setup --game` tải emulator và image Android 11 có Google Play, vài GB. Được hỏi thì đồng ý giấy phép. Sau đó đăng nhập **Play Store** ngay trong cửa sổ emulator, cài game rồi mở. Bấm chuột là chạm.
+
+`featherdroid app` tạo `~/Applications/Featherdroid.app`, mở lên là vào màn chơi game. Log nằm ở `~/.local/share/featherdroid/launcher.log`.
+
+`featherdroid down --game` tắt máy và giữ dữ liệu.
+
+Game tự thoát hoặc không tải được thì cho Android thêm RAM:
+
+```bash
+featherdroid down --game
+featherdroid up --game --memory 3072
+```
+
+App tạo bởi `featherdroid app` luôn dùng 2048 MB.
+
+`up --game` tắt hiệu ứng chuyển động và tắt những thứ game không cần, trong đó có YouTube, Maps, Photos, Gmail, Meet, Android Auto, Bluetooth, in ấn và giọng đọc. Play Store, Play services, Chrome, bàn phím và màn hình chính vẫn giữ.
+
+Lệnh này chạy được cả trên Linux x86_64. Ở đó, vẽ bằng CPU và không mở cửa sổ, bật từ đầu mất 40 giây và emulator dùng 3,1 GB RAM.

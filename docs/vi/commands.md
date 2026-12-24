@@ -17,7 +17,10 @@ Các lệnh trên Linux và macOS giống nhau.
 | `install <apk>` | Cài một file APK |
 | `status` | Cho biết Android chưa được tạo, đang chạy hay đã dừng |
 | `down` | Xoá container, giữ lại dữ liệu. Trên macOS tắt cả máy ảo |
+| `app` | Chỉ macOS: tạo `~/Applications/Featherdroid.app`, mở lên là chạy `up --game` |
 | `help` | In danh sách lệnh |
+
+Thêm `--game` vào `doctor`, `setup`, `up`, `screen`, `install`, `status` hoặc `down` để dùng Android Emulator. Xem [chơi game màn hình ngang](macos.md#chơi-game-màn-hình-ngang). Khi có `--game`, `up` chỉ nhận `--memory <MB>` (từ 1024, mặc định 2048), và serial ADB là `emulator-5580`.
 
 ## Tuỳ chọn của `up`
 

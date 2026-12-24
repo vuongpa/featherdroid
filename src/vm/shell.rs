@@ -1,4 +1,5 @@
 use std::io;
+use std::path::Path;
 
 use crate::shell::{Output, Shell};
 use crate::vm::VM;
@@ -20,6 +21,10 @@ impl Shell for VmShell<'_> {
 
     fn attach(&self, program: &str, args: &[&str]) -> io::Result<bool> {
         self.host.attach("limactl", &inside(program, args))
+    }
+
+    fn spawn(&self, program: &str, args: &[&str], log: &Path) -> io::Result<u32> {
+        self.host.spawn("limactl", &inside(program, args), log)
     }
 }
 

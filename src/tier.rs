@@ -6,6 +6,7 @@ pub enum Tier {
     Lite,
     Standard,
     Full,
+    Game,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -49,6 +50,14 @@ const FULL: Profile = Profile {
     memory_limit: None,
 };
 
+const GAME: Profile = Profile {
+    width: 640,
+    height: 360,
+    dpi: 120,
+    fps: 30,
+    memory_limit: Some(2048),
+};
+
 impl Tier {
     pub fn of(host: &Host) -> Tier {
         if host.mem_mb < 5500 || host.cores <= 2 {
@@ -72,6 +81,7 @@ impl Tier {
             Tier::Lite => "lite",
             Tier::Standard => "standard",
             Tier::Full => "full",
+            Tier::Game => "game",
         }
     }
 
@@ -81,6 +91,7 @@ impl Tier {
             Tier::Lite => LITE,
             Tier::Standard => STANDARD,
             Tier::Full => FULL,
+            Tier::Game => GAME,
         }
     }
 }

@@ -14,6 +14,8 @@ static WORDING: Wording = Wording {
     shut_down: "Android is shut down. Your data is still in the featherdroid VM.",
     mirror_install: MIRROR_INSTALL,
     setup_usage: "create the Linux VM and download Android",
+    screen_hint: "Open the screen with: featherdroid screen",
+    reused: "Android is already running, reusing it. To change settings, run featherdroid down, then featherdroid up.",
 };
 
 pub struct VmEngine<'a> {
@@ -105,6 +107,7 @@ mod tests {
             tier,
             image: None,
             port: None,
+            memory: None,
         }
     }
 

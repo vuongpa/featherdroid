@@ -33,9 +33,7 @@ pub fn up(
             engine.wording().created,
             spec.tier.name()
         ),
-        Started::Reused => println!(
-            "Android is already running, reusing it. To change settings, run featherdroid down, then featherdroid up."
-        ),
+        Started::Reused => println!("{}", engine.wording().reused),
     }
     let began = Instant::now();
     ensure_running(engine)?;
@@ -46,9 +44,10 @@ pub fn up(
     }
     device.disable_animations()?;
     println!(
-        "Android is ready after {:.1}s (adb {}). Open the screen with: featherdroid screen",
+        "Android is ready after {:.1}s (adb {}). {}",
         began.elapsed().as_secs_f32(),
-        device.serial()
+        device.serial(),
+        engine.wording().screen_hint
     );
     Ok(())
 }

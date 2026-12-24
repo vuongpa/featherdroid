@@ -22,6 +22,8 @@ static WORDING: Wording = Wording {
     shut_down: "Android is shut down. Your data is still in the featherdroid-data volume.",
     mirror_install: MIRROR_INSTALL,
     setup_usage: "load the binder module (needs sudo)",
+    screen_hint: "Open the screen with: featherdroid screen",
+    reused: "Android is already running, reusing it. To change settings, run featherdroid down, then featherdroid up.",
 };
 
 pub struct RedroidEngine<'a> {
@@ -183,6 +185,7 @@ mod tests {
             tier,
             image: None,
             port,
+            memory: None,
         }
     }
 

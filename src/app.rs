@@ -40,7 +40,12 @@ impl<'a> App<'a> {
             }
             Command::Doctor => self.doctor(),
             Command::Setup => self.provision.setup(),
-            Command::Up { tier, image, port } => self.up(tier, image, port),
+            Command::Up {
+                tier,
+                image,
+                port,
+                memory,
+            } => self.up(tier, image, port, memory),
             Command::Screen => self
                 .connected_device()?
                 .mirror(self.engine.wording().mirror_install),
@@ -68,6 +73,7 @@ impl<'a> App<'a> {
         tier: Option<Tier>,
         image: Option<String>,
         port: Option<u16>,
+        memory: Option<u32>,
     ) -> Result<(), Failure> {
         let host = self.provision.host()?;
         doctor::preflight(self.provision, &host)?;
@@ -77,6 +83,7 @@ impl<'a> App<'a> {
             tier,
             image,
             port,
+            memory,
         };
         up(self.shell, self.engine, &spec, self.boot)
     }
@@ -178,6 +185,7 @@ mod tests {
             tier: None,
             image: None,
             port: Some(port),
+            memory: None,
         }
     }
 
@@ -185,6 +193,7 @@ mod tests {
         tier: Some(Tier::Test),
         image: None,
         port: None,
+        memory: None,
     };
 
     fn run_on_mac(shell: &FakeShell, command: Command) {
