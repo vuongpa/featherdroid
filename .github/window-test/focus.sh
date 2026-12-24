@@ -72,56 +72,6 @@ session() {
 	keep_logs "$1"
 }
 
-install "$BASE"
-session base-fresh
-session base-snapshot
-session base-again
-install "$FIXED"
-session fixed-1
-session fixed-2
-session fixed-3
-install "$BASE"
-launchctl setenv QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM 1
-session env-1
-session env-2
-launchctl unsetenv QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM
-
-field() {
-	adb_ shell uiautomator dump /data/local/tmp/ui.xml >/dev/null
-	printf '%s field %s: %s\n' "$(date +%H:%M:%S)" "$1" "$(adb_ shell cat /data/local/tmp/ui.xml | tr '<' '\n' | grep 'class="android.widget.EditText"' | grep -o ' text="[^"]*"')" >>"$OUT/drive.log"
-}
-
-install "$FIXED"
-open "$APP"
-sleep 5
-if ! booted; then
-	"$POKE" key 36
-	stopped
-	open "$APP"
-	sleep 5
-	booted || { keep_logs paste-boot-failed; exit 0; }
-fi
-sleep 60
-log "booted front=$(front)"
-adb_ shell am start -a android.settings.APP_SEARCH_SETTINGS >/dev/null
-sleep 30
-"$POKE" type 'ab'
-sleep 12
-field "typed ab"
-printf 'cd' | pbcopy
-"$POKE" key 9 cmd
-sleep 12
-field "pasted cd"
-printf ' hello big world a\\b pasted' | pbcopy
-"$POKE" key 9 cmd
-sleep 20
-field "pasted long"
-shot paste
-printf 'auth %s\nevent text \\u0020direct\\u0020console\nquit\n' "$(cat "$HOME/.emulator_console_auth_token")" | nc 127.0.0.1 5580 >>"$OUT/drive.log" 2>&1
-sleep 20
-field "after direct console"
-log "before quit front=$(front)"
-"$POKE" key 12 cmd
-sleep 3
-quit_all paste
-keep_logs paste
+session focus-1
+session focus-2
+session focus-3

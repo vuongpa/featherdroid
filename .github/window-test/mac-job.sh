@@ -18,16 +18,6 @@ swiftc -O -o "$test/poke" .github/window-test/poke.swift
 sed -i '' 's/from_secs(180)/from_secs(900)/' src/up.rs
 sed -i '' 's/"host"/"swiftshader_indirect"/' src/emulator/engine.rs
 grep -n swiftshader_indirect src/emulator/engine.rs
-python3 - <<'PY'
-from pathlib import Path
-window = Path("src/emulator/window.rs")
-window.write_text(window.read_text().replace("Heard::Line(line) => {\n", "Heard::Line(line) => {\n eprintln!(\"heard {line}\");\n"))
-source = Path("macos/viewer.swift").read_text()
-start = source.index("    func applicationDidResignActive(")
-end = source.index("    func applicationShouldTerminateAfterLastWindowClosed(")
-Path("base.swift").write_text(source[:start] + source[end:])
-PY
-swiftc -O -target "$arch-apple-macos12" -o "$test/viewer-base" base.swift >>out/swiftc.log 2>&1
 cargo build --release
 
 export APP=$test/Featherdroid.app
@@ -50,6 +40,6 @@ if [ "$arch" = x86_64 ]; then
 	yes | "$sdkmanager" --licenses >/dev/null
 	yes | "$sdkmanager" "platform-tools" "emulator" "system-images;android-30;google_apis_playstore;x86_64" >/dev/null
 	"$ANDROID_HOME/emulator/emulator" -accel-check
-	BASE=$test/viewer-base FIXED=$test/viewer CODESIGN=$test/$codesigner/rcodesign sh .github/window-test/focus.sh
+	sh .github/window-test/focus.sh
 fi
 for image in out/*.png; do sips -Z 1600 "$image" >/dev/null; done
