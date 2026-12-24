@@ -24,4 +24,4 @@ jobs:
         timeout-minutes: 85
         run: bash .github/window-test/mac-job.sh
       - if: always()
-        run: sh .github/window-test/publish.sh out full-${{ matrix.os }}
+        run: sh .github/window-test/publish.sh out focus-${{ matrix.os }}
