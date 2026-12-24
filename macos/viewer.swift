@@ -1,4 +1,5 @@
 import AppKit
+import QuartzCore
 
 let arguments = Array(CommandLine.arguments.dropFirst())
 
@@ -7,8 +8,10 @@ if arguments.count == 2 && arguments[0] == "--discard" {
     exit(0)
 }
 
-guard arguments.count == 3, let guestWidth = Int(arguments[1]), let guestHeight = Int(arguments[2])
-else {
+let guestWidth = arguments.count == 3 ? Int(arguments[1]) ?? 0 : 0
+let guestHeight = arguments.count == 3 ? Int(arguments[2]) ?? 0 : 0
+
+if guestWidth <= 0 || guestHeight <= 0 {
     exit(2)
 }
 
@@ -103,7 +106,6 @@ final class ScreenView: NSView {
         return nil
     }
 
-    override var isFlipped: Bool { true }
     override var acceptsFirstResponder: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
@@ -137,7 +139,7 @@ final class ScreenView: NSView {
     private func guest(_ point: CGPoint) -> (Int, Int) {
         let picture = picture
         let x = Int((point.x - picture.minX) / picture.width * CGFloat(guestWidth))
-        let y = Int((point.y - picture.minY) / picture.height * CGFloat(guestHeight))
+        let y = Int((picture.maxY - point.y) / picture.height * CGFloat(guestHeight))
         return (min(max(x, 0), guestWidth - 1), min(max(y, 0), guestHeight - 1))
     }
 
@@ -221,9 +223,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbar
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
         buildWindow()
-        let timer = Timer(timeInterval: 1.0 / 120, repeats: true) { [unowned self] _ in
-            draw()
-        }
+        let timer = Timer(
+            timeInterval: 1.0 / 120, target: self, selector: #selector(draw), userInfo: nil,
+            repeats: true)
         RunLoop.main.add(timer, forMode: .common)
         NSApp.activate(ignoringOtherApps: true)
     }
@@ -232,7 +234,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbar
         true
     }
 
-    private func draw() {
+    @objc private func draw() {
         guard !window.isMiniaturized, let image = frames.next() else { return }
         screen.show(image)
         waiting.removeFromSuperview()
@@ -295,7 +297,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbar
         let main = NSMenu()
         func submenu(_ title: String, _ items: [NSMenuItem]) {
             let menu = NSMenu(title: title)
-            items.forEach(menu.addItem)
+            for item in items {
+                menu.addItem(item)
+            }
             let holder = NSMenuItem()
             holder.submenu = menu
             main.addItem(holder)
@@ -333,7 +337,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbar
 
     func window(
         _ window: NSWindow,
-        willUseFullScreenPresentationOptions proposedOptions: NSApplication.PresentationOptions = []
+        willUseFullScreenPresentationOptions proposedOptions: NSApplication.PresentationOptions
     ) -> NSApplication.PresentationOptions {
         [.fullScreen, .autoHideToolbar, .autoHideMenuBar, .autoHideDock]
     }
