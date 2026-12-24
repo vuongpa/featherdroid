@@ -23,7 +23,7 @@ featherdroid up
 featherdroid app
 ```
 
-`setup` downloads the emulator and an Android 11 image with Google Play, several GB. `up` starts a 640x360 landscape screen. `app` creates `~/Applications/Featherdroid.app`, which runs `up` when you open it. On an Intel Mac, set `ANDROID_HOME` first. Read [the macOS guide](docs/macos.md), which also covers installing a game. Games may refuse to run on an emulator, or penalise accounts that play on one.
+`setup` downloads the emulator and an Android 11 image with Google Play, several GB. `up` starts a 640x360 landscape screen. `app` creates `~/Applications/Featherdroid.app`, which runs `up` when you open it. Read [the macOS guide](docs/macos.md), which also covers installing a game. Games may refuse to run on an emulator, or penalise accounts that play on one.
 
 ## Linux
 

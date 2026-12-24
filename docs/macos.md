@@ -15,11 +15,7 @@ brew install --cask android-commandlinetools temurin
 cargo install --git https://github.com/vuongpa/featherdroid --branch macos
 ```
 
-featherdroid looks for the Android SDK in `$ANDROID_HOME`, then in `/opt/homebrew/share/android-commandlinetools`, `~/Library/Android/sdk`, and `~/Android/Sdk`. On an Intel Mac, Homebrew installs under `/usr/local`, which is not in that list. Set `ANDROID_HOME` before you continue:
-
-```bash
-export ANDROID_HOME=/usr/local/share/android-commandlinetools
-```
+featherdroid looks for the Android SDK in `$ANDROID_HOME`, then in `/opt/homebrew/share/android-commandlinetools`, `/usr/local/share/android-commandlinetools` (Homebrew on an Intel Mac), `~/Library/Android/sdk`, and `~/Android/Sdk`.
 
 ## Set up and start
 

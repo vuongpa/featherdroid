@@ -15,11 +15,7 @@ brew install --cask android-commandlinetools temurin
 cargo install --git https://github.com/vuongpa/featherdroid --branch macos
 ```
 
-featherdroid tìm Android SDK ở `$ANDROID_HOME`, sau đó tới `/opt/homebrew/share/android-commandlinetools`, `~/Library/Android/sdk` và `~/Android/Sdk`. Máy Mac chip Intel thì Homebrew cài vào `/usr/local`, không nằm trong danh sách đó. Hãy đặt `ANDROID_HOME` trước khi làm tiếp:
-
-```bash
-export ANDROID_HOME=/usr/local/share/android-commandlinetools
-```
+featherdroid tìm Android SDK ở `$ANDROID_HOME`, sau đó tới `/opt/homebrew/share/android-commandlinetools`, `/usr/local/share/android-commandlinetools` (Homebrew trên Mac chip Intel), `~/Library/Android/sdk` và `~/Android/Sdk`.
 
 ## Chuẩn bị và khởi động
 

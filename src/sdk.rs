@@ -3,6 +3,7 @@ use std::path::{Path, PathBuf};
 use crate::os::Os;
 
 const HOMEBREW_ROOT: &str = "/opt/homebrew/share/android-commandlinetools";
+const INTEL_HOMEBREW_ROOT: &str = "/usr/local/share/android-commandlinetools";
 
 #[derive(Debug, Clone)]
 pub struct AndroidSdk {
@@ -22,9 +23,10 @@ impl AndroidSdk {
         AndroidSdk { root }
     }
 
-    pub fn candidates(home: &Path) -> [PathBuf; 3] {
+    pub fn candidates(home: &Path) -> [PathBuf; 4] {
         [
             PathBuf::from(HOMEBREW_ROOT),
+            PathBuf::from(INTEL_HOMEBREW_ROOT),
             home.join("Library/Android/sdk"),
             home.join("Android/Sdk"),
         ]
@@ -58,6 +60,14 @@ mod tests {
 
     fn candidates(root: &FakeRoot) -> [PathBuf; 3] {
         ["brew", "library", "linux"].map(|name| root.path().join(name))
+    }
+
+    #[test]
+    fn both_homebrew_prefixes_are_searched() {
+        let found = AndroidSdk::candidates(Path::new("/home/me"));
+
+        assert!(found.contains(&"/opt/homebrew/share/android-commandlinetools".into()));
+        assert!(found.contains(&"/usr/local/share/android-commandlinetools".into()));
     }
 
     #[test]
