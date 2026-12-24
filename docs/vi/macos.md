@@ -113,30 +113,47 @@ App chỉ được ký ad hoc, không có chứng chỉ Developer ID của Apple
 
 1. Một hộp thoại hỏi bạn có đồng ý hai giấy phép của Google không. **Read licenses** mở nội dung. **Accept** bắt đầu tải. **Quit** thì không tải gì.
 2. Một cửa sổ hiện tiến độ tải: khoảng 1,7 GB từ Google, có đối chiếu checksum của Google. Đóng cửa sổ là huỷ. Mở lại Featherdroid thì tải tiếp từ chỗ dừng.
-3. Android khởi động trong cửa sổ emulator. Đăng nhập **Play Store**, cài game rồi mở. Bấm chuột là chạm.
+3. Android khởi động trong cửa sổ Featherdroid. Đăng nhập **Play Store**, cài game rồi mở. Bấm chuột là chạm.
 
 Sau lần chạy đầu máy cần khoảng 7 GB đĩa, cài thêm gì thì tăng thêm.
 
-Những lần sau mở là vào thẳng. Đóng cửa sổ emulator là tắt Android. Ứng dụng và tài khoản Google vẫn nằm trong máy ảo, `~/.android/avd/featherdroid.avd`.
+Những lần sau mở là vào thẳng. Đóng cửa sổ hoặc bấm Command-Q là tắt Android. Ứng dụng và tài khoản Google vẫn nằm trong máy ảo, `~/.android/avd/featherdroid.avd`.
 
 Nếu máy đã có Android SDK đủ emulator, platform tools và image Android 11 có Google Play, ví dụ cài bằng Homebrew, featherdroid dùng luôn và không tải gì. Nếu chưa có thì nó để SDK riêng ở `~/.local/share/featherdroid/sdk`.
 
 Có lỗi thì một hộp thoại cho biết lý do. Toàn bộ log ở `~/.local/share/featherdroid/launcher.log`.
 
+### Cửa sổ game
+
+Cửa sổ chỉ hiện Android, không có thanh công cụ bên hông của emulator. Kéo giãn thì vẫn giữ đúng tỉ lệ màn hình game, và lần sau mở lại đúng kích thước, vị trí bạn để.
+
+| Muốn | Làm |
+| --- | --- |
+| Chạm hoặc vuốt | Bấm hoặc kéo chuột |
+| Cuộn | Con lăn chuột hoặc hai ngón trên trackpad |
+| Quay lại | Nút quay lại trên thanh tiêu đề, hoặc phím Esc |
+| Màn hình chính, ứng dụng gần đây | Các nút trên thanh tiêu đề |
+| Lưu ảnh chụp màn hình ra Desktop | Nút máy ảnh |
+| Toàn màn hình | Nút mũi tên, hoặc Control-Command-F |
+| Gõ và dán | Bàn phím, và Command-V |
+
+Khi toàn màn hình, đưa con trỏ lên mép trên để hiện các nút. Lần đầu lưu ảnh, macOS có thể hỏi bạn có cho Featherdroid dùng thư mục Desktop không.
+
+Bàn phím máy chỉ gửi được chữ Latin không dấu, số và dấu câu. Ký tự khác thì bấm trên bàn phím ảo của Android.
+
 Nếu bạn từng tạo app bằng `featherdroid app` ở bản 0.2, hãy xoá `~/Applications/Featherdroid.app`. Bản tải về thay cho lệnh đó.
 
 ### Thêm RAM
 
-App cho Android 2048 MB. Game tự thoát hoặc không tải được thì bật Android với nhiều RAM hơn từ terminal. Thiết lập này giữ đến khi Android tắt:
+App cho Android 2048 MB. Game tự thoát hoặc không tải được thì thoát Featherdroid rồi mở lại từ terminal với nhiều RAM hơn. Thiết lập này giữ đến khi bạn thoát:
 
 ```bash
-/Applications/Featherdroid.app/Contents/MacOS/featherdroid down --game
-/Applications/Featherdroid.app/Contents/MacOS/featherdroid up --game --memory 3072
+/Applications/Featherdroid.app/Contents/MacOS/featherdroid launch --memory 3072
 ```
 
 ### Dùng terminal
 
-Chương trình dòng lệnh làm được y như app, hỏi giấy phép bằng câu `y/N`. Chạy được cả trên Linux x86_64.
+Chương trình dòng lệnh làm được y như app, hỏi giấy phép bằng câu `y/N`, và hiện Android trong cửa sổ của emulator. Chạy được cả trên Linux x86_64.
 
 ```bash
 featherdroid setup --game

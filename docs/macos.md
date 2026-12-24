@@ -113,30 +113,47 @@ The app is signed ad hoc, not with an Apple Developer ID, and Apple has not nota
 
 1. A dialog asks you to accept two Google licenses. **Read licenses** opens their text. **Accept** starts the download. **Quit** downloads nothing.
 2. A window shows the download: about 1.7 GB from Google, checked against Google's checksums. Closing the window cancels it. Open Featherdroid again to continue where it stopped.
-3. Android starts in the emulator window. Sign in to **Play Store**, install the game, and open it. A mouse click is a tap.
+3. Android starts in the Featherdroid window. Sign in to **Play Store**, install the game, and open it. A mouse click is a tap.
 
 Plan for about 7 GB of disk after the first start. It grows with what you install.
 
-Later starts boot straight away. Closing the emulator window shuts Android down. Your apps and Google login stay in the virtual device, `~/.android/avd/featherdroid.avd`.
+Later starts boot straight away. Closing the window or pressing Command-Q shuts Android down. Your apps and Google login stay in the virtual device, `~/.android/avd/featherdroid.avd`.
 
 If you already have an Android SDK with the emulator, platform tools, and the Android 11 Google Play image, for example from Homebrew, featherdroid uses it and downloads nothing. Otherwise it keeps its own in `~/.local/share/featherdroid/sdk`.
 
 If something fails, a dialog gives the reason. The full output is in `~/.local/share/featherdroid/launcher.log`.
 
+### The game window
+
+The window shows only Android, without the emulator's side toolbar. It keeps the shape of the game screen when you resize it, and opens at the size and place you left it.
+
+| To do this | Do this |
+| --- | --- |
+| Tap or swipe | Click or drag |
+| Scroll | Scroll wheel or two fingers on the trackpad |
+| Back | The back button in the title bar, or Esc |
+| Home, recent apps | The buttons in the title bar |
+| Save a screenshot to the Desktop | The camera button |
+| Full screen | The arrows button, or Control-Command-F |
+| Type and paste | The keyboard, and Command-V |
+
+In full screen, move the pointer to the top of the screen to reach the buttons. macOS may ask you to let Featherdroid use the Desktop folder the first time you save a screenshot.
+
+The keyboard sends only unaccented Latin letters, digits and punctuation. For other characters, click the keys of Android's on-screen keyboard.
+
 If you made an app with `featherdroid app` in version 0.2, delete `~/Applications/Featherdroid.app`. The download replaces that command.
 
 ### More memory
 
-The app gives Android 2048 MB. If a game closes on its own or does not load, start Android with more from a terminal. The setting lasts until Android shuts down:
+The app gives Android 2048 MB. If a game closes on its own or does not load, quit Featherdroid and start it with more memory from a terminal. The setting lasts until you quit:
 
 ```bash
-/Applications/Featherdroid.app/Contents/MacOS/featherdroid down --game
-/Applications/Featherdroid.app/Contents/MacOS/featherdroid up --game --memory 3072
+/Applications/Featherdroid.app/Contents/MacOS/featherdroid launch --memory 3072
 ```
 
 ### From a terminal
 
-The command line program does the same without the app. It asks about the licenses with a `y/N` prompt. This also works on Linux x86_64.
+The command line program does the same without the app. It asks about the licenses with a `y/N` prompt, and shows Android in the emulator's own window. This also works on Linux x86_64.
 
 ```bash
 featherdroid setup --game

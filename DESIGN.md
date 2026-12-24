@@ -52,7 +52,18 @@ redroid is a container, not a virtual machine. macOS has no Linux kernel to shar
 - `Featherdroid.app` holds the same program. Opened with no arguments from inside a bundle, it restarts itself as `launch` with its output in `launcher.log`.
 - `launch` runs setup and then `up --game`. `Frontend` has two forms: the terminal prompt and the native dialogs.
 - Dialogs are AppleScript and the progress window is JavaScript for Automation, both run by `osascript`. This needs no Xcode project and no dependency. The window reads a status file and the size of the archive being downloaded, so Rust only says what is happening.
-- `scripts/package.sh macos` builds the bundle. On Linux it links with Zig and signs ad hoc with rcodesign, so the release does not wait for a macOS runner. It is not notarized, which needs a paid Apple account.
+- `scripts/package.sh macos` builds the bundle. On Linux it links with Zig and signs ad hoc with rcodesign. The viewer needs the macOS SDK, so the release builds it on a macOS runner and hands it to the Linux job. It is not notarized, which needs a paid Apple account.
+
+## Game window
+
+The app shows Android in its own window. Without `featherdroid-viewer` next to the program, as with the command line install, the emulator keeps its own window.
+
+- The emulator runs hidden (`-qt-hide-window` on macOS, so graphics work as with its window) with `-share-vid`, which puts every frame in the POSIX shared memory `videmulator5580`: width, height, frame rate, frame counter and timestamp in 24 bytes, then BGRA pixels.
+- `macos/viewer.swift` only draws that memory and prints one line for each input event. All decisions are in Rust.
+- Touches, text and Enter go to the emulator console, which answers in under a millisecond. Its `event send` does not reach the guest, so the other keys use `adb shell input keyevent`.
+- The console treats a backslash as an escape and refuses a lone space, so both are escaped. It drops characters outside ASCII.
+- The emulator leaves the shared memory behind when it exits. The viewer removes it before a new emulator starts, so an old frame is never shown.
+- A running emulator that does not share its screen is restarted. One that does is reused.
 
 ## Commands
 
