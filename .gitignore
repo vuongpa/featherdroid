@@ -1,2 +1,5 @@
 target/
+dist/
+site/dist/
+.audit/
 todo.md
