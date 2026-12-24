@@ -13,9 +13,12 @@ procs() {
 }
 
 booted() {
-	for i in $(seq 90); do
-		[ "$(adb_ shell getprop sys.boot_completed)" = 1 ] && return 0
+	for i in $(seq 180); do
+		[ "$(adb_ shell getprop sys.boot_completed)" = 1 ] && log "booted after $i tries, $(python3 "$HERE/probe.py")" && return 0
 		if [ "$i" -gt 6 ] && [ -z "$(qemu)" ]; then return 1; fi
+		"$POKE" windows | grep -q UserNotificationCenter && "$POKE" click 900 394
+		[ $((i % 6)) = 0 ] && log "$(python3 "$HERE/probe.py")"
+		[ $((i % 24)) = 0 ] && shot "boot-$((i / 24))"
 		sleep 5
 	done
 	return 1

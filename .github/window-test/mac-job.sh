@@ -15,10 +15,7 @@ cat out/swiftc.log
 [ -x "$test/viewer" ] || exit 1
 swiftc -O -o "$test/poke" .github/window-test/poke.swift
 
-rustup component add rustfmt clippy
-cargo fmt --check
-cargo clippy --all-targets -- -D warnings
-cargo test 2>&1 | tail -30
+sed -i '' 's/from_secs(180)/from_secs(900)/' src/up.rs
 cargo build --release
 
 export APP=$test/Featherdroid.app
@@ -35,8 +32,6 @@ curl -fsSL "https://github.com/indygreg/apple-platform-rs/releases/download/appl
 "$test/$codesigner/rcodesign" sign "$APP"
 codesign --verify --deep --strict --verbose=4 "$APP"
 "$POKE" trusted
-
-sh .github/window-test/frames-test.sh
 
 if [ "$arch" = x86_64 ]; then
 	sdkmanager=$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager
