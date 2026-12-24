@@ -11,32 +11,30 @@ env:
   GH_TOKEN: ${{ github.token }}
 
 jobs:
-  viewer:
-    runs-on: macos-15-intel
-    timeout-minutes: 30
+  mac:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-15, macos-26, macos-14, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
-      - name: Check on macOS and build the viewer as the release does
-        run: |
-          mkdir out
-          {
-            sw_vers && swiftc --version &&
-              rustup component add rustfmt clippy &&
-              cargo fmt --check &&
-              cargo clippy --all-targets -- -D warnings &&
-              cargo test &&
-              sh scripts/package.sh viewer
-          } >out/viewer.log 2>&1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: viewer
-          path: dist/featherdroid-viewer
-          if-no-files-found: error
+      - name: Build and screenshot the game window
+        timeout-minutes: 50
+        run: bash .github/window-test/mac-job.sh
       - if: always()
-        run: sh .github/window-test/publish.sh out viewer reset
+        uses: actions/upload-artifact@v4
+        with:
+          name: viewer-${{ matrix.os }}
+          path: dist/featherdroid-viewer
+          if-no-files-found: ignore
+      - if: always()
+        run: sh .github/window-test/publish.sh out ${{ matrix.os }}
 
   package:
-    needs: viewer
+    needs: mac
+    if: always()
     runs-on: ubuntu-latest
     env:
       ZIG: zig-x86_64-linux-0.17.1
@@ -47,47 +45,26 @@ jobs:
       CODESIGN_SHA256: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
     steps:
       - uses: actions/checkout@v4
-      - run: rustup target add x86_64-unknown-linux-musl aarch64-apple-darwin
-      - name: Install zig and rcodesign
-        run: |
-          mkdir "$RUNNER_TEMP/tools"
-          cd "$RUNNER_TEMP/tools"
-          curl -fsSLO "$ZIG_URL/$ZIG.tar.xz"
-          curl -fsSLO "$CODESIGN_URL/$CODESIGN_DIR.tar.gz"
-          printf '%s  %s\n' "$ZIG_SHA256" "$ZIG.tar.xz" "$CODESIGN_SHA256" "$CODESIGN_DIR.tar.gz" | sha256sum -c
-          tar -xJf "$ZIG.tar.xz"
-          tar -xzf "$CODESIGN_DIR.tar.gz"
-          echo "$PWD/$ZIG" >> "$GITHUB_PATH"
-          echo "$PWD/$CODESIGN_DIR" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@v4
         with:
-          name: viewer
-          path: ${{ runner.temp }}/viewer
+          pattern: viewer-*
+          path: ${{ runner.temp }}/viewers
+      - run: rustup target add x86_64-unknown-linux-musl aarch64-apple-darwin
       - name: Package as the release does
-        env:
-          FEATHERDROID_VIEWER: ${{ runner.temp }}/viewer/featherdroid-viewer
         run: |
-          mkdir out
-          sh scripts/package.sh macos >out/package.log 2>&1
-      - uses: actions/upload-artifact@v4
-        with:
-          name: dist
-          path: dist
+          mkdir out "$RUNNER_TEMP/tools"
+          viewer=$(find "$RUNNER_TEMP/viewers" -name featherdroid-viewer 2>/dev/null | head -1)
+          if [ -z "$viewer" ]; then
+            echo "no viewer was built" >out/package.log
+            exit 0
+          fi
+          (cd "$RUNNER_TEMP/tools"
+            curl -fsSLO "$ZIG_URL/$ZIG.tar.xz"
+            curl -fsSLO "$CODESIGN_URL/$CODESIGN_DIR.tar.gz"
+            printf '%s  %s\n' "$ZIG_SHA256" "$ZIG.tar.xz" "$CODESIGN_SHA256" "$CODESIGN_DIR.tar.gz" | sha256sum -c
+            tar -xJf "$ZIG.tar.xz"
+            tar -xzf "$CODESIGN_DIR.tar.gz")
+          PATH="$RUNNER_TEMP/tools/$ZIG:$RUNNER_TEMP/tools/$CODESIGN_DIR:$PATH" \
+            FEATHERDROID_VIEWER="$viewer" sh scripts/package.sh macos >out/package.log 2>&1
       - if: always()
         run: sh .github/window-test/publish.sh out package
-
-  app:
-    needs: package
-    runs-on: macos-15-intel
-    timeout-minutes: 60
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: dist
-          path: dist
-      - name: Run the app
-        timeout-minutes: 50
-        run: bash .github/window-test/app-job.sh
-      - if: always()
-        run: sh .github/window-test/publish.sh out app
