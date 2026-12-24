@@ -3,10 +3,15 @@
 featherdroid is a small command that runs Android in a [redroid](https://github.com/remote-android/redroid-doc) container and shows its screen in a window. Use it to run and test Android apps where the Android Emulator is too heavy. On Linux it needs no virtual machine and no VT-x. On macOS it runs the same container inside a small [Lima](https://lima-vm.io) virtual machine.
 
 <div class="download">
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip">Download the Mac app {{version}}</a>
 <a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">Download {{version}} for Linux x86_64</a>
-<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Download {{version}} for Mac, Apple Silicon</a>
-<p>About 500 KB on Linux. Nobody has tried the Mac download with Android yet. <a href="download.md">Checksums and other ways to install</a></p>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Command line, Mac</a>
+<p>The Mac app is for Apple Silicon and plays games. The command line program is about 500 KB on Linux. Neither Mac download has been tried on a Mac yet. <a href="download.md">Checksums and other ways to install</a></p>
 </div>
+
+## Play a game on a Mac
+
+Download the app, drag **Featherdroid** to **Applications**, and open it. It asks you to accept Google's licenses, downloads Android with Google Play, and opens the game screen. No Java, Homebrew, or terminal. macOS asks you to allow the app once: the [macOS guide](../../../docs/macos.md#macos-blocks-it-the-first-time) shows how.
 
 ## Get Android running
 
@@ -60,7 +65,6 @@ Usage: featherdroid <command>
   install <apk>          install an APK file
   status                 show the current state
   down                   shut Android down and keep its data
-  app                    create a macOS app that starts the game screen
   help                   show this help
 
 Add --game to a command to use the Android Emulator, with Google Play and
@@ -113,6 +117,6 @@ featherdroid uses about a third of the memory. It starts more slowly and spends 
 - redroid has no Google Play. Apps that check Play Integrity and games with anti-cheat usually do not work there.
 - On macOS, the CPU renders all graphics without `--game`.
 - There is no download for an Intel Mac, and Windows is not supported.
-- To play a landscape game, add `--game`: it runs the Android Emulator with Google Play. It has not been tried on a Mac yet. See the [macOS guide](../../../docs/macos.md).
+- To play a landscape game, add `--game`: it runs the Android Emulator with Google Play. On a Mac, download the app. See the [macOS guide](../../../docs/macos.md#playing-a-landscape-game).
 
 > **Security.** The container runs with `--privileged`, which is close to giving it root on the machine that runs it. On macOS that machine is the virtual machine, which shares no folder with your Mac. ADB listens on `127.0.0.1` only. Do not expose it to the network, and do not install APKs you do not trust.

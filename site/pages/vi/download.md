@@ -1,20 +1,31 @@
 # Tải featherdroid
 
 <div class="download">
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip">Tải app Mac {{version}}</a>
 <a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">Tải {{version}} cho Linux x86_64</a>
-<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Tải {{version}} cho Mac chip Apple</a>
-<p>Mỗi gói tar.gz gồm chương trình và giấy phép</p>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Dòng lệnh cho Mac</a>
+<p>App là file zip. Mỗi gói tar.gz gồm chương trình dòng lệnh và giấy phép</p>
 </div>
 
 | File | Là gì |
 | --- | --- |
+| [Featherdroid-macos-arm64.zip](https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip) | Featherdroid.app cho Mac chip Apple |
+| [Featherdroid-macos-arm64.zip.sha256](https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip.sha256) | Mã SHA-256 của app |
 | [featherdroid-linux-x86_64.tar.gz](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz) | Chương trình tĩnh cho Linux x86_64 |
 | [featherdroid-linux-x86_64.tar.gz.sha256](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz.sha256) | Mã SHA-256 của gói Linux |
 | [featherdroid-macos-arm64.tar.gz](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz) | Chương trình cho Mac chip Apple. Chưa ai chạy thử nó với Android |
 | [featherdroid-macos-arm64.tar.gz.sha256](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz.sha256) | Mã SHA-256 của gói macOS |
 | [Tất cả bản phát hành](https://github.com/vuongpa/featherdroid/releases) | Các bản cũ và mã nguồn đóng gói |
 
-## Cài bằng một dòng lệnh
+## App cho Mac
+
+1. Tải file zip. Safari tự giải nén.
+2. Kéo **Featherdroid** vào **Applications**.
+3. Mở lên. Lần đầu macOS từ chối vì app chưa được Apple công chứng. Bấm **Done**, mở **System Settings > Privacy & Security**, bấm **Open Anyway**. macOS 14 trở về trước thì giữ Control rồi bấm vào app, chọn **Open**.
+
+Lần chạy đầu app hỏi bạn có đồng ý giấy phép của Google không, rồi tải khoảng 1,7 GB. App cần macOS 12 trở lên, không cần cài thêm gì. Chưa được thử trên máy Mac. Chi tiết ở [hướng dẫn macOS](../../../docs/vi/macos.md#chơi-game-màn-hình-ngang).
+
+## Cài chương trình dòng lệnh bằng một dòng
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh

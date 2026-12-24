@@ -1,20 +1,31 @@
 # Download featherdroid
 
 <div class="download">
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip">Download the Mac app {{version}}</a>
 <a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">Download {{version}} for Linux x86_64</a>
-<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Download {{version}} for Mac, Apple Silicon</a>
-<p>Each tar.gz archive holds the program and its license</p>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Command line, Mac</a>
+<p>The app is a zip. Each tar.gz archive holds the command line program and its license</p>
 </div>
 
 | File | What it is |
 | --- | --- |
+| [Featherdroid-macos-arm64.zip](https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip) | Featherdroid.app for a Mac with Apple Silicon |
+| [Featherdroid-macos-arm64.zip.sha256](https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip.sha256) | SHA-256 sum of the app |
 | [featherdroid-linux-x86_64.tar.gz](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz) | Static program for Linux x86_64 |
 | [featherdroid-linux-x86_64.tar.gz.sha256](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz.sha256) | SHA-256 sum of the Linux archive |
 | [featherdroid-macos-arm64.tar.gz](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz) | Program for a Mac with Apple Silicon. Nobody has tried it with Android yet |
 | [featherdroid-macos-arm64.tar.gz.sha256](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz.sha256) | SHA-256 sum of the macOS archive |
 | [All releases](https://github.com/vuongpa/featherdroid/releases) | Older versions and source archives |
 
-## Install with one line
+## The Mac app
+
+1. Download the zip. Safari unzips it for you.
+2. Drag **Featherdroid** to **Applications**.
+3. Open it. macOS refuses the first time because Apple has not notarized the app. Click **Done**, open **System Settings > Privacy & Security**, and click **Open Anyway**. On macOS 14 or earlier, Control-click the app and choose **Open**.
+
+The first start asks you to accept Google's licenses, then downloads about 1.7 GB. The app needs macOS 12 or later and nothing else installed. It has not been tried on a Mac yet. The [macOS guide](../../../docs/macos.md#playing-a-landscape-game) has the details.
+
+## Install the command line program with one line
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh

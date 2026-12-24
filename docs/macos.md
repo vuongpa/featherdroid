@@ -1,5 +1,7 @@
 # macOS
 
+To play a game, download the app: see [playing a landscape game](#playing-a-landscape-game). The rest of this page is about testing Android apps with the command line.
+
 featherdroid runs redroid on a Mac inside a small [Lima](https://lima-vm.io) virtual machine. redroid is a container and needs a Linux kernel, so the virtual machine provides one. It runs Ubuntu 24.04 with Docker, the `binder_linux` module, and compressed swap. It shares no folder with your Mac.
 
 featherdroid has been measured on an Apple M4 with macOS 15.8.3 and Lima 2.3.1. Those runs used a build from source. Nobody has tried the macOS download with Android yet, and nobody has run featherdroid on an Intel Mac.
@@ -90,32 +92,70 @@ limactl delete featherdroid
 
 ## Playing a landscape game
 
-`--game` runs the Android Emulator instead of redroid. It has Google Play and hardware graphics, on a 640x360 screen capped at 30 fps. It has no sound. It is in the releases since 0.2.0. It has not been tried on a Mac yet, and no game has been tried.
+Featherdroid.app runs the Android Emulator instead of redroid. It has Google Play and hardware graphics, on a 640x360 screen capped at 30 fps. It has no sound. You need a Mac with Apple Silicon and macOS 12 or later. You do not need Java, Homebrew, or a terminal.
 
 > **Check the rules of your game first.** A game may refuse to run on an emulator, or restrict or penalise accounts that play on one. featherdroid does not hide the emulator and does not spoof the device.
 
+### Install the app
+
+1. Download [Featherdroid-macos-arm64.zip](https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip). Safari unzips it for you. With another browser, double-click the zip.
+2. Drag **Featherdroid** to **Applications**.
+3. Open it.
+
+### macOS blocks it the first time
+
+The app is signed ad hoc, not with an Apple Developer ID, and Apple has not notarized it. So macOS refuses to open a downloaded copy and says that Apple could not verify it. Allow it once for each version you download:
+
+- macOS 15 or later: click **Done**, open **System Settings**, then **Privacy & Security**, scroll down, click **Open Anyway** next to Featherdroid, and confirm.
+- macOS 14 or earlier: Control-click the app, choose **Open**, then **Open** again.
+
+### The first start
+
+1. A dialog asks you to accept two Google licenses. **Read licenses** opens their text. **Accept** starts the download. **Quit** downloads nothing.
+2. A window shows the download: about 1.7 GB from Google, checked against Google's checksums. Closing the window cancels it. Open Featherdroid again to continue where it stopped.
+3. Android starts in the emulator window. Sign in to **Play Store**, install the game, and open it. A mouse click is a tap.
+
+Plan for about 7 GB of disk after the first start. It grows with what you install.
+
+Later starts boot straight away. Closing the emulator window shuts Android down. Your apps and Google login stay in the virtual device, `~/.android/avd/featherdroid.avd`.
+
+If you already have an Android SDK with the emulator, platform tools, and the Android 11 Google Play image, for example from Homebrew, featherdroid uses it and downloads nothing. Otherwise it keeps its own in `~/.local/share/featherdroid/sdk`.
+
+If something fails, a dialog gives the reason. The full output is in `~/.local/share/featherdroid/launcher.log`.
+
+If you made an app with `featherdroid app` in version 0.2, delete `~/Applications/Featherdroid.app`. The download replaces that command.
+
+### More memory
+
+The app gives Android 2048 MB. If a game closes on its own or does not load, start Android with more from a terminal. The setting lasts until Android shuts down:
+
 ```bash
-brew install --cask android-commandlinetools temurin
-curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh
+/Applications/Featherdroid.app/Contents/MacOS/featherdroid down --game
+/Applications/Featherdroid.app/Contents/MacOS/featherdroid up --game --memory 3072
+```
+
+### From a terminal
+
+The command line program does the same without the app. It asks about the licenses with a `y/N` prompt. This also works on Linux x86_64.
+
+```bash
 featherdroid setup --game
 featherdroid up --game
-```
-
-`setup --game` downloads the emulator and an Android 11 image with Google Play, several GB. Accept the licenses when asked. Then sign in to **Play Store** in the emulator window, install the game, and open it. A mouse click is a tap.
-
-`featherdroid app` creates `~/Applications/Featherdroid.app`, which starts the game screen when you open it. Its output goes to `~/.local/share/featherdroid/launcher.log`.
-
-`featherdroid down --game` shuts it down and keeps your data.
-
-If a game closes on its own or does not load, give Android more memory:
-
-```bash
 featherdroid down --game
-featherdroid up --game --memory 3072
 ```
 
-The app from `featherdroid app` always uses 2048 MB.
+On Linux x86_64, with software rendering and no window, a cold start took 40 s and the emulator used 3.1 GB of memory.
+
+### What has been tried
+
+`up --game` has run a game on a Mac with Apple Silicon, with an SDK from Homebrew. The app, its dialogs, and the built-in download have not been tried on a Mac yet. The download and first boot were run on Linux x86_64.
 
 `up --game` turns off animations and disables what a game does not use, among them YouTube, Maps, Photos, Gmail, Meet, Android Auto, Bluetooth, printing and speech. Play Store, Play services, Chrome, the keyboard and the launcher stay.
 
-It also runs on Linux x86_64. There, with software rendering and no window, a cold start took 40 s and the emulator used 3.1 GB of memory.
+### Remove the app
+
+This deletes your games and Google login in the virtual device for good. Delete Featherdroid from Applications, then run:
+
+```bash
+rm -rf ~/.local/share/featherdroid ~/.android/avd/featherdroid.avd ~/.android/avd/featherdroid.ini
+```

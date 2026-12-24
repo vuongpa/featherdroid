@@ -37,7 +37,22 @@ redroid is a container, not a virtual machine. macOS has no Linux kernel to shar
 
 ## Game screen
 
-`--game` selects `emulator/`: the Android Emulator with a Google Play image. It is a separate `Engine` and `Provision`, not a redroid variant, because it needs hardware graphics and Google Play. `SdkShell` points `adb` at the SDK copy, so the app bundle works without a shell `PATH`. The profile is 640x360, 120 dpi, 30 fps and 2048 MB. On Linux with software rendering, going there from 960x540, 60 fps and 3072 MB cut host memory from 4.4 GB to 3.1 GB. Disabling more system apps did not change memory beyond the spread between runs.
+`--game` selects `emulator/`: the Android Emulator with a Google Play image. It is a separate `Engine` and `Provision`, not a redroid variant, because it needs hardware graphics and Google Play. `SdkShell` points `adb` at the SDK copy, so the app works without a shell `PATH`. The profile is 640x360, 120 dpi, 30 fps and 2048 MB. On Linux with software rendering, going there from 960x540, 60 fps and 3072 MB cut host memory from 4.4 GB to 3.1 GB. Disabling more system apps did not change memory beyond the spread between runs.
+
+## Game setup without tools
+
+- `packages.rs` pins the URL, size, and SHA-1 of three archives from Google's repository for Apple Silicon and for Linux x86_64. `sdkmanager` needed Java and Homebrew, which the person who downloads an app does not have. Updating a component means updating its row.
+- An SDK that already has the emulator, adb, and the image is used as is. Otherwise featherdroid installs into `~/.local/share/featherdroid/sdk`.
+- Nothing is downloaded before the person accepts the licenses that cover it.
+- curl resumes a partial archive. An archive is unpacked into a staging directory and renamed into place, so a half-unpacked component never looks installed.
+- featherdroid writes the virtual device files itself and never rewrites an existing one.
+
+## Mac app
+
+- `Featherdroid.app` holds the same program. Opened with no arguments from inside a bundle, it restarts itself as `launch` with its output in `launcher.log`.
+- `launch` runs setup and then `up --game`. `Frontend` has two forms: the terminal prompt and the native dialogs.
+- Dialogs are AppleScript and the progress window is JavaScript for Automation, both run by `osascript`. This needs no Xcode project and no dependency. The window reads a status file and the size of the archive being downloaded, so Rust only says what is happening.
+- `scripts/package.sh macos` builds the bundle. On Linux it links with Zig and signs ad hoc with rcodesign, so the release does not wait for a macOS runner. It is not notarized, which needs a paid Apple account.
 
 ## Commands
 

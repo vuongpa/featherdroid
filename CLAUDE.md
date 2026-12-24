@@ -19,14 +19,15 @@ cargo build --release --target x86_64-unknown-linux-musl
 - `src/engine.rs` holds the `Engine` trait and `src/provision.rs` the `Provision` trait.
 - `src/redroid/` is the Linux implementation: container, kernel module, setup.
 - `src/vm/` is the macOS implementation: redroid inside a Lima virtual machine.
-- `src/emulator/` is the `--game` implementation: the Android Emulator, its SDK, virtual device and macOS app bundle.
+- `src/emulator/` is the `--game` implementation: the Android Emulator, the pinned downloads, its SDK and virtual device, and the dialogs of the macOS app. `scripts/` inside it holds the AppleScript and JavaScript that `osascript` runs.
 - `src/device.rs` drives Android over adb and scrcpy.
 - `src/shell.rs` holds the `Shell` trait and `ProcessShell`.
 - `src/doctor.rs` and `src/up.rs` implement those flows.
 - `src/testing.rs` provides the fakes used by tests.
 - `docs/` and `docs/vi/` are the user documentation. Keep both languages in step.
 - `site/` renders `docs/` and `site/pages/` into `site/dist`: `uv run --with-requirements site/requirements.txt python site/build.py`.
-- `scripts/package.sh` builds the release archive and `scripts/install.sh` installs it.
+- `scripts/package.sh [linux|macos]` builds the release files, including `Featherdroid.app`, and `scripts/install.sh` installs the command line program.
+- `assets/featherdroid.icns` is generated from the logo: `uv run --no-project --with resvg-py==0.2.3 scripts/icon.py`.
 
 ## Traits
 

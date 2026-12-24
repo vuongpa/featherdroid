@@ -2,6 +2,8 @@
 
 featherdroid runs on Linux x86_64 and on macOS. Windows is not supported.
 
+To play a game on a Mac with Apple Silicon you need nothing on this page. Download [the app](macos.md#playing-a-landscape-game).
+
 ## Requirements
 
 On Linux:
@@ -75,6 +77,13 @@ To build the static Linux binary that the releases ship, run these commands in a
 rustup target add x86_64-unknown-linux-musl
 cargo build --release --target x86_64-unknown-linux-musl
 install -Dm755 target/x86_64-unknown-linux-musl/release/featherdroid ~/.local/bin/featherdroid
+```
+
+To build Featherdroid.app and the command line archive for macOS, run this in a clone. The files land in `dist/`. On Linux x86_64 it cross-compiles and needs [Zig](https://ziglang.org) and [rcodesign](https://github.com/indygreg/apple-platform-rs).
+
+```bash
+rustup target add aarch64-apple-darwin
+sh scripts/package.sh macos
 ```
 
 ## Uninstall

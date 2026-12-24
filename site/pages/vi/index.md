@@ -3,10 +3,15 @@
 featherdroid là một lệnh nhỏ, chạy Android trong container [redroid](https://github.com/remote-android/redroid-doc) và hiện màn hình ra một cửa sổ. Dùng để chạy và thử ứng dụng Android ở những chỗ Android Emulator quá nặng. Trên Linux không cần máy ảo, không cần VT-x. Trên macOS, cùng container đó chạy trong một máy ảo nhỏ của [Lima](https://lima-vm.io).
 
 <div class="download">
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip">Tải app Mac {{version}}</a>
 <a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">Tải {{version}} cho Linux x86_64</a>
-<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Tải {{version}} cho Mac chip Apple</a>
-<p>Bản Linux khoảng 500 KB. Bản Mac tải về thì chưa ai chạy thử với Android. <a href="download.md">Mã kiểm tra và các cách cài khác</a></p>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Dòng lệnh cho Mac</a>
+<p>App Mac dành cho chip Apple, để chơi game. Bản dòng lệnh cho Linux khoảng 500 KB. Hai bản Mac tải về đều chưa được chạy thử trên máy Mac. <a href="download.md">Mã kiểm tra và các cách cài khác</a></p>
 </div>
+
+## Chơi game trên Mac
+
+Tải app, kéo **Featherdroid** vào **Applications** rồi mở. App hỏi bạn có đồng ý giấy phép của Google không, tải Android có Google Play rồi mở màn hình game. Không cần Java, Homebrew hay terminal. Lần đầu macOS bắt bạn cho phép app một lần: [hướng dẫn macOS](../../../docs/vi/macos.md#lần-đầu-macos-sẽ-chặn) chỉ cách làm.
 
 ## Chạy Android
 
@@ -60,7 +65,6 @@ Usage: featherdroid <command>
   install <apk>          install an APK file
   status                 show the current state
   down                   shut Android down and keep its data
-  app                    create a macOS app that starts the game screen
   help                   show this help
 
 Add --game to a command to use the Android Emulator, with Google Play and
@@ -113,6 +117,6 @@ featherdroid tốn khoảng một phần ba bộ nhớ. Đổi lại nó khởi 
 - redroid không có Google Play. Ứng dụng kiểm Play Integrity và game có chống gian lận thường không chạy được ở đó.
 - Trên macOS, mọi thứ đều vẽ bằng CPU.
 - Chưa có file tải cho Mac chip Intel, và không hỗ trợ Windows.
-- Muốn chơi game màn hình ngang thì thêm `--game`: lệnh này chạy Android Emulator có Google Play. Chưa được thử trên máy Mac. Xem [hướng dẫn macOS](../../../docs/vi/macos.md).
+- Muốn chơi game màn hình ngang thì thêm `--game`: lệnh này chạy Android Emulator có Google Play. Trên Mac thì tải app. Xem [hướng dẫn macOS](../../../docs/vi/macos.md#chơi-game-màn-hình-ngang).
 
 > **Bảo mật.** Container chạy với `--privileged`, gần như là giao quyền root trên máy đang chạy nó. Trên macOS máy đó là máy ảo, không chia sẻ thư mục nào với Mac của bạn. ADB chỉ nghe ở `127.0.0.1`. Đừng mở nó ra mạng, và đừng cài file APK bạn không tin tưởng.

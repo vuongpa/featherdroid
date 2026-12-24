@@ -4,6 +4,12 @@ Lightweight Android for low-end Linux machines and for automated tests on macOS.
 
 [Website](https://vuongpa.github.io/featherdroid/) · [Download](https://vuongpa.github.io/featherdroid/download.html) · [Documentation](docs/getting-started.md) · [Tiếng Việt](docs/vi/getting-started.md)
 
+## Play a game on a Mac
+
+Download [Featherdroid-macos-arm64.zip](https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip), drag **Featherdroid** to **Applications**, and open it. It asks you to accept Google's licenses, downloads the Android Emulator and Android with Google Play (about 1.7 GB), and opens the game screen. No Java, Homebrew, or terminal.
+
+The app is not notarized by Apple, so allow it once in **System Settings > Privacy & Security** with **Open Anyway**. The app has not been tried on a Mac yet. A game may refuse to run on an emulator, or penalise accounts that play on one, so check its rules first. The [macOS guide](docs/macos.md#playing-a-landscape-game) has the details.
+
 ## Install
 
 On Linux x86_64 you need the `binder_linux` module, Docker, adb, and scrcpy. On Ubuntu:
@@ -27,8 +33,9 @@ curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/i
 
 | Download | SHA-256 sum |
 | --- | --- |
-| [Linux x86_64](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz) | [sum](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz.sha256) |
-| [macOS, Apple Silicon](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz) | [sum](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz.sha256) |
+| [Featherdroid app, macOS, Apple Silicon](https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip) | [sum](https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip.sha256) |
+| [Command line, Linux x86_64](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz) | [sum](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz.sha256) |
+| [Command line, macOS, Apple Silicon](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz) | [sum](https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz.sha256) |
 
 Nobody has tried the macOS download with Android yet. The Mac measurements below come from a build from source. See [install by hand](docs/install.md#install-by-hand). There is no download for an Intel Mac. [Build from source](docs/install.md#build-from-source) there; nobody has run featherdroid on one.
 
@@ -86,15 +93,6 @@ The redroid VM uses about a third of the memory and idles lower. It starts more 
 ## Security
 
 The container runs with `--privileged`, which is close to giving it root on the machine that runs it. On macOS that machine is the virtual machine, which shares no folder with your Mac. ADB listens on `127.0.0.1` only. Do not expose it to the network, and do not install APKs you do not trust.
-
-## Playing a landscape game on a Mac
-
-`--game` runs the Android Emulator, which has Google Play and hardware graphics, on a small landscape screen. It has not been tried on a Mac yet. A game may refuse to run on an emulator, or penalise accounts that play on one, so check its rules first. The [guide](docs/macos.md#playing-a-landscape-game) has the steps.
-
-```bash
-featherdroid setup --game
-featherdroid up --game
-```
 
 ## Documentation
 

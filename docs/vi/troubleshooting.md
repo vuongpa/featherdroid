@@ -65,6 +65,16 @@ featherdroid down
 featherdroid up --tier lite
 ```
 
+## macOS: Featherdroid.app không mở được
+
+macOS chặn lần mở đầu của bản tải về. Xem [lần đầu macOS sẽ chặn](macos.md#lần-đầu-macos-sẽ-chặn).
+
+Nếu app mở được rồi mới lỗi thì hộp thoại cho biết lý do. Toàn bộ log ở `~/.local/share/featherdroid/launcher.log`, log riêng của emulator ở `~/.local/share/featherdroid/emulator.log`.
+
+## Tải game bị đứt hoặc lỗi
+
+Chạy lại `featherdroid setup --game`, hoặc mở lại Featherdroid.app. Nó tải tiếp từ chỗ dừng. File không khớp checksum của Google sẽ bị xoá và lần sau tải lại. Kiểm tra xem đĩa còn trống không.
+
 ## Chưa cài scrcpy
 
 Chỉ lệnh `featherdroid screen` cần scrcpy. Các lệnh khác vẫn chạy bình thường. Trên Linux chạy `sudo apt install scrcpy`. Trên macOS chạy `brew install scrcpy`. featherdroid cần scrcpy 1.25 trở lên.

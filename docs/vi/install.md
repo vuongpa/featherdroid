@@ -2,6 +2,8 @@
 
 featherdroid chạy trên Linux x86_64 và macOS. Windows không được hỗ trợ.
 
+Chỉ muốn chơi game trên máy Mac chip Apple thì không cần làm gì trong trang này. Tải [app](macos.md#chơi-game-màn-hình-ngang).
+
 ## Cần có gì
 
 Trên Linux:
@@ -75,6 +77,13 @@ Muốn build đúng loại file tĩnh cho Linux như trong bản phát hành th�
 rustup target add x86_64-unknown-linux-musl
 cargo build --release --target x86_64-unknown-linux-musl
 install -Dm755 target/x86_64-unknown-linux-musl/release/featherdroid ~/.local/bin/featherdroid
+```
+
+Muốn build Featherdroid.app và gói dòng lệnh cho macOS thì chạy lệnh dưới trong bản clone. File nằm ở `dist/`. Trên Linux x86_64 lệnh này biên dịch chéo, cần [Zig](https://ziglang.org) và [rcodesign](https://github.com/indygreg/apple-platform-rs).
+
+```bash
+rustup target add aarch64-apple-darwin
+sh scripts/package.sh macos
 ```
 
 ## Gỡ bỏ
