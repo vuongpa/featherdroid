@@ -1,6 +1,6 @@
 # Getting started
 
-In this guide you start Android, open its screen, install an APK, and shut Android down. You need [featherdroid installed](install.md).
+In this guide you start Android, open its screen, install an APK, and shut Android down. The commands are the same on Linux and macOS. You need [featherdroid installed](install.md).
 
 ## 1. Prepare the machine
 
@@ -8,7 +8,11 @@ In this guide you start Android, open its screen, install an APK, and shut Andro
 featherdroid setup
 ```
 
-`setup` loads the `binder_linux` kernel module now and on every boot. It prints the three `sudo` commands, then runs them. You do this once on each machine.
+On Linux, `setup` loads the `binder_linux` kernel module now and on every boot. It prints the three `sudo` commands, then runs them.
+
+On macOS, `setup` creates a virtual machine named `featherdroid`, installs Docker in it, and downloads Android. It needs no `sudo` on your Mac.
+
+You do this once on each machine.
 
 ## 2. Check the machine
 
@@ -16,7 +20,7 @@ featherdroid setup
 featherdroid doctor
 ```
 
-Each line starts with `[ok]`, `[error]`, or `[missing]`. A line that is not `[ok]` comes with a `Fix:` line. This is real output from a machine where `setup` has not run and scrcpy is not installed:
+Each line starts with `[ok]`, `[error]`, or `[missing]`. A line that is not `[ok]` comes with a `Fix:` line. This is output from a Linux machine where `setup` has not run and scrcpy is not installed:
 
 ```text
 [ok]      docker: server 29.10.1
@@ -28,6 +32,8 @@ Each line starts with `[ok]`, `[error]`, or `[missing]`. A line that is not `[ok
 This machine is not ready. Fix the [error] items above.
 ```
 
+On macOS, `doctor` checks Lima, adb, the virtual machine, and scrcpy instead.
+
 Continue when no line starts with `[error]`.
 
 ## 3. Start Android
@@ -36,9 +42,11 @@ Continue when no line starts with `[error]`.
 featherdroid up
 ```
 
-The first run downloads the redroid image, a 646 MB download that takes 2.17 GB on disk. `up` then creates the container, waits for Android to boot, and turns off animations. When Android is ready, `up` prints the boot time and the ADB address.
+`up` starts Android, waits for it to boot, and turns off animations. When Android is ready, `up` prints the boot time and the ADB address.
 
-On a virtual machine with 2 cores and 4 GB of RAM, the first boot took 13.7 s with the image already downloaded.
+On Linux, the first run downloads the redroid image, a 646 MB download that takes 2.17 GB on disk. On a virtual machine with 2 cores and 4 GB of RAM, the first boot took 13.7 s with the image already downloaded.
+
+On macOS, `up` also starts the virtual machine. To use the least memory, run `featherdroid up --tier test`. On an Apple M4, a cold `up` with that tier took 13.3 s.
 
 ## 4. Open the screen
 
@@ -62,6 +70,6 @@ Replace `app.apk` with the path to your file. The default image is 64-bit only, 
 featherdroid down
 ```
 
-`down` removes the container. Your apps and data stay in the `featherdroid-data` Docker volume, and the next `featherdroid up` brings them back.
+`down` removes the container and keeps your apps and data. On macOS it also stops the virtual machine, which frees its memory. The next `featherdroid up` brings your apps back.
 
 Next: [all commands and tiers](commands.md). If a step failed, see [troubleshooting](troubleshooting.md).

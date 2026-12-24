@@ -1,87 +1,85 @@
-# macOS (experimental)
+# macOS
 
-> **This path has never run on a real Mac.** It is covered by unit tests with fake tools, and it type-checks for Apple Silicon. Expect rough edges and [report them](https://github.com/vuongpa/featherdroid/issues).
+featherdroid runs redroid on a Mac inside a small [Lima](https://lima-vm.io) virtual machine. redroid is a container and needs a Linux kernel, so the virtual machine provides one. It runs Ubuntu 24.04 with Docker, the `binder_linux` module, and compressed swap. It shares no folder with your Mac.
 
-The code is on the [`macos` branch](https://github.com/vuongpa/featherdroid/tree/macos). The releases do not include it, so you build it with cargo.
-
-redroid needs a Linux kernel. On a Mac, featherdroid drives the official Android Emulator with an Android 11 image that has Google Play. The goal is to play a landscape mobile game with as little memory and CPU as possible.
+featherdroid has been measured on an Apple M4 with macOS 15.8.3 and Lima 2.3.1. Those runs used a build from source. Nobody has tried the macOS download with Android yet, and nobody has run featherdroid on an Intel Mac.
 
 ## Install
 
-Install [Homebrew](https://brew.sh) and [Rust](https://rustup.rs), then run:
-
 ```bash
-brew install --cask android-commandlinetools temurin
-cargo install --git https://github.com/vuongpa/featherdroid --branch macos
+brew install lima android-platform-tools scrcpy
+curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh
 ```
 
-featherdroid looks for the Android SDK in `$ANDROID_HOME`, then in `/opt/homebrew/share/android-commandlinetools`, `~/Library/Android/sdk`, and `~/Android/Sdk`. On an Intel Mac, Homebrew installs under `/usr/local`, which is not in that list. Set `ANDROID_HOME` before you continue:
+See [install featherdroid](install.md) for the manual steps.
 
-```bash
-export ANDROID_HOME=/usr/local/share/android-commandlinetools
-```
-
-## Set up and start
+## Run Android
 
 ```bash
 featherdroid setup
-featherdroid up
-```
-
-`setup` downloads the emulator and the Android image, several GB, and creates a virtual device named `featherdroid`. Accept the licenses when it asks.
-
-`up` opens a landscape screen of 640x360 at 30 frames per second, with 2048 MB of RAM and 2 to 4 cores. There is no audio, camera, GPS, motion sensor, or SIM card. `up` turns off animations and disables apps that a game does not use, such as YouTube, Maps, Photos, and Gmail. Play Store, Play services, Chrome, the keyboard, and the launcher stay.
-
-To start Android from Finder, create an app:
-
-```bash
-featherdroid app
-```
-
-`app` writes `~/Applications/Featherdroid.app`, which runs `featherdroid up`. Its output goes to `~/.local/share/featherdroid/launcher.log`. Run `featherdroid app` again if you move the `featherdroid` program. The app does not see variables from your shell, such as `ANDROID_HOME`.
-
-## Install a game
-
-> **Check the rules of your game first.** A game may refuse to run on an emulator, or restrict or penalise accounts that play on one. featherdroid does not hide the emulator and does not spoof the device.
-
-1. Run `featherdroid up` and wait for the emulator window.
-2. Open **Play Store** in the window and sign in with a Google account.
-3. Search for the game and tap **Install**.
-4. Open the game from the app drawer. A mouse click is a tap.
-
-## If a game closes or does not load
-
-Give Android more memory:
-
-```bash
+featherdroid up --tier test
+featherdroid install app.apk
+adb -s 127.0.0.1:5599 shell am start -n <package>/<activity>
 featherdroid down
-featherdroid up --memory 3072
 ```
 
-The app from `featherdroid app` always uses the default 2048 MB.
+`setup` creates the virtual machine and downloads the Android image. The first `setup` took 203 s on a fast connection, and the virtual machine took 4.9 GB of disk.
 
-## If the screen looks soft
+`monkey` does not start apps on redroid, so use `am start`. To see the screen, run `featherdroid screen`.
 
-A Retina display stretches the small screen to the window. For a sharper screen in portrait, run `featherdroid down`, then `featherdroid up --tier standard`.
+`down` stops the virtual machine, which frees its memory. Your Android data stays on its disk.
 
-## Stop and remove
+## Memory and tiers
 
-`featherdroid down` shuts Android down and saves a snapshot, so the next `up` starts faster.
+The tier sets the size of the virtual machine. Without `--tier`, a Mac with 12 GB of RAM or more gets `full`, so pass `--tier test` for tests. If an app is killed for lack of memory there, use `--tier lite`. A new tier takes effect after `featherdroid down`.
 
-To delete the Android apps and data for good:
+| Tier | VM memory | VM CPUs |
+| --- | --- | --- |
+| `test` | 768 MiB | 1 |
+| `lite` | 1.5 GiB | up to 4 |
+| `standard` | 3 GiB | up to 4 |
+| `full` | 4 GiB | up to 4 |
+
+## Disabled system apps
+
+To save memory, `up` disables system apps that tests rarely need, among them Bluetooth, telephony, printing, calendar, contacts, clock, camera, gallery, music, and backup. They stay disabled in that data volume. To turn one back on, run:
 
 ```bash
-featherdroid down
-avdmanager delete avd --name featherdroid
+adb -s 127.0.0.1:5599 shell pm enable <package>
 ```
+
+## Graphics
+
+The CPU renders all graphics. A game that needs a graphics processor is slow or does not run.
 
 ## Measurements
 
-No measurement comes from a Mac. These numbers are from a Linux host with 36 threads that ran the same `game` tier without a window and with software rendering. Each value is the mean of two runs.
+Apple M4 (10 cores, 16 GB RAM), macOS 15.8.3, Lima 2.3.1, `test` tier, F-Droid open, built from source. Median of 5 runs, with the range. The last column is the Android Emulator (ATD API 31, headless) that featherdroid used before, measured in alternating runs.
 
-| What | Result |
-| --- | --- |
-| Cold boot | 40 s |
-| Next boot from the saved snapshot | 5 s |
-| Host memory used by the emulator | 3.1 GB |
-| Host CPU while scrolling | 1.5 cores |
+| What | redroid in Lima | Android Emulator |
+| --- | --- | --- |
+| Memory footprint of the VM process (`top`) | 777 MB (776 to 778) | 2415 MB (2411 to 2795) |
+| Helper processes, resident | 35 MB (32 to 74) | 20 MB (12 to 26) |
+| Idle CPU, percent of one core | 1.6 (1.0 to 2.9) | 3.6 (3.2 to 4.2) |
+| CPU seconds from start to 45 s after app launch | 16.4 (14.9 to 33.5) | 12.6 (12.1 to 27.5) |
+| Cold `up`, wall time | 13.3 s (13.0 to 41.5) | 9.9 s (8.9 to 19.1) |
+| Screen | 270x480, 120 dpi | 270x480, 120 dpi |
+
+The redroid VM uses about a third of the memory and idles lower. It starts more slowly and spends more CPU while starting.
+
+## Remove
+
+This deletes your Android apps and data for good.
+
+```bash
+featherdroid down
+limactl delete featherdroid
+```
+
+## Playing a landscape game
+
+The [`macos` branch](https://github.com/vuongpa/featherdroid/tree/macos) is a separate experiment that plays a landscape game with the Android Emulator, which has Google Play. It is not in the releases, and it has not been verified on a Mac.
+
+> **Check the rules of your game first.** A game may refuse to run on an emulator, or restrict or penalise accounts that play on one.
+
+The [guide on that branch](https://github.com/vuongpa/featherdroid/blob/macos/docs/macos.md) has the steps to build it and install a game.

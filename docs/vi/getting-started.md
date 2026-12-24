@@ -1,6 +1,6 @@
 # Bắt đầu
 
-Bài này đi từ đầu tới cuối: bật Android, mở màn hình, cài một file APK rồi tắt đi. Bạn cần [cài featherdroid](install.md) trước.
+Bài này đi từ đầu tới cuối: bật Android, mở màn hình, cài một file APK rồi tắt đi. Các lệnh trên Linux và macOS giống nhau. Bạn cần [cài featherdroid](install.md) trước.
 
 ## 1. Chuẩn bị máy
 
@@ -8,7 +8,11 @@ Bài này đi từ đầu tới cuối: bật Android, mở màn hình, cài m�
 featherdroid setup
 ```
 
-`setup` nạp module kernel `binder_linux` ngay lúc đó và cả ở những lần khởi động máy sau. Nó in ra ba lệnh `sudo` rồi mới chạy. Mỗi máy chỉ cần làm một lần.
+Trên Linux, `setup` nạp module kernel `binder_linux` ngay lúc đó và cả ở những lần khởi động máy sau. Nó in ra ba lệnh `sudo` rồi mới chạy.
+
+Trên macOS, `setup` tạo một máy ảo tên `featherdroid`, cài Docker vào đó và tải Android. Máy Mac của bạn không cần `sudo`.
+
+Mỗi máy chỉ cần làm một lần.
 
 ## 2. Kiểm tra máy
 
@@ -16,7 +20,7 @@ featherdroid setup
 featherdroid doctor
 ```
 
-Mỗi dòng bắt đầu bằng `[ok]`, `[error]` hoặc `[missing]`. Dòng nào chưa `[ok]` thì kèm một dòng `Fix:` chỉ cách sửa. Đây là kết quả thật trên một máy chưa chạy `setup` và chưa cài scrcpy:
+Mỗi dòng bắt đầu bằng `[ok]`, `[error]` hoặc `[missing]`. Dòng nào chưa `[ok]` thì kèm một dòng `Fix:` chỉ cách sửa. Đây là kết quả thật trên một máy Linux chưa chạy `setup` và chưa cài scrcpy:
 
 ```text
 [ok]      docker: server 29.10.1
@@ -28,6 +32,8 @@ Mỗi dòng bắt đầu bằng `[ok]`, `[error]` hoặc `[missing]`. Dòng nào
 This machine is not ready. Fix the [error] items above.
 ```
 
+Trên macOS thì `doctor` kiểm Lima, adb, máy ảo và scrcpy.
+
 Khi không còn dòng `[error]` nào thì đi tiếp.
 
 ## 3. Bật Android
@@ -36,9 +42,11 @@ Khi không còn dòng `[error]` nào thì đi tiếp.
 featherdroid up
 ```
 
-Lần đầu sẽ tải image redroid, khoảng 646 MB, giải ra chiếm 2,17 GB trên đĩa. Sau đó `up` tạo container, chờ Android khởi động xong và tắt hiệu ứng chuyển động. Khi xong, `up` in ra thời gian khởi động và địa chỉ ADB.
+`up` bật Android, chờ khởi động xong và tắt hiệu ứng chuyển động. Khi xong, `up` in ra thời gian khởi động và địa chỉ ADB.
 
-Trên một máy ảo 2 nhân, 4 GB RAM, lần khởi động đầu mất 13,7 giây khi image đã tải sẵn.
+Trên Linux, lần đầu sẽ tải image redroid, khoảng 646 MB, giải ra chiếm 2,17 GB trên đĩa. Trên một máy ảo 2 nhân, 4 GB RAM, lần khởi động đầu mất 13,7 giây khi image đã tải sẵn.
+
+Trên macOS, `up` bật luôn máy ảo. Muốn tốn ít RAM nhất thì chạy `featherdroid up --tier test`. Trên Apple M4, `up` nguội với tier này mất 13,3 giây.
 
 ## 4. Mở màn hình
 
@@ -62,6 +70,6 @@ Thay `app.apk` bằng đường dẫn tới file của bạn. Image mặc địn
 featherdroid down
 ```
 
-`down` xoá container. Ứng dụng và dữ liệu vẫn nằm trong Docker volume `featherdroid-data`, lần `featherdroid up` sau sẽ thấy lại.
+`down` xoá container, còn ứng dụng và dữ liệu vẫn giữ lại. Trên macOS nó tắt cả máy ảo nên RAM được trả lại. Lần `featherdroid up` sau sẽ thấy ứng dụng như cũ.
 
 Tiếp theo: [toàn bộ lệnh và các cấu hình](commands.md). Nếu vướng ở bước nào, xem [xử lý sự cố](troubleshooting.md).

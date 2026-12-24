@@ -1,87 +1,85 @@
-# macOS (thử nghiệm)
+# macOS
 
-> **Đường này chưa từng chạy trên máy Mac thật.** Nó mới được kiểm bằng unit test với công cụ giả và kiểm tra kiểu cho Apple Silicon. Hãy chuẩn bị tinh thần gặp lỗi, và [báo lại giúp](https://github.com/vuongpa/featherdroid/issues).
+Trên máy Mac, featherdroid chạy redroid bên trong một máy ảo nhỏ của [Lima](https://lima-vm.io). redroid là container nên cần kernel Linux, và máy ảo lo phần đó. Máy ảo chạy Ubuntu 24.04 với Docker, module `binder_linux` và swap nén. Nó không chia sẻ thư mục nào với máy Mac của bạn.
 
-Mã nằm ở [nhánh `macos`](https://github.com/vuongpa/featherdroid/tree/macos). Bản phát hành không có phần này, nên bạn phải tự build bằng cargo.
-
-redroid cần kernel Linux. Trên Mac, featherdroid điều khiển Android Emulator chính thức với image Android 11 có Google Play. Mục tiêu là chơi được game mobile màn hình ngang mà tốn ít RAM và CPU nhất có thể.
+featherdroid đã được đo trên Apple M4, macOS 15.8.3, Lima 2.3.1. Các lần đo đó dùng bản build từ mã nguồn. Chưa ai chạy thử bản macOS tải về với Android, và chưa ai chạy featherdroid trên máy Mac chip Intel.
 
 ## Cài đặt
 
-Cài [Homebrew](https://brew.sh) và [Rust](https://rustup.rs), rồi chạy:
-
 ```bash
-brew install --cask android-commandlinetools temurin
-cargo install --git https://github.com/vuongpa/featherdroid --branch macos
+brew install lima android-platform-tools scrcpy
+curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh
 ```
 
-featherdroid tìm Android SDK ở `$ANDROID_HOME`, sau đó tới `/opt/homebrew/share/android-commandlinetools`, `~/Library/Android/sdk` và `~/Android/Sdk`. Máy Mac chip Intel thì Homebrew cài vào `/usr/local`, không nằm trong danh sách đó. Hãy đặt `ANDROID_HOME` trước khi làm tiếp:
+Cách cài thủ công xem ở [cài featherdroid](install.md).
 
-```bash
-export ANDROID_HOME=/usr/local/share/android-commandlinetools
-```
-
-## Chuẩn bị và khởi động
+## Chạy Android
 
 ```bash
 featherdroid setup
-featherdroid up
-```
-
-`setup` tải emulator và image Android, vài GB, rồi tạo một máy ảo tên `featherdroid`. Khi nó hỏi giấy phép thì bấm đồng ý.
-
-`up` mở màn hình ngang 640x360, 30 khung hình mỗi giây, 2048 MB RAM và 2 đến 4 nhân. Không có âm thanh, camera, GPS, cảm biến chuyển động hay SIM. `up` tắt hiệu ứng chuyển động và tắt những ứng dụng mà game không cần, ví dụ YouTube, Maps, Photos, Gmail. Play Store, dịch vụ Play, Chrome, bàn phím và màn hình chính vẫn giữ.
-
-Muốn mở Android từ Finder thì tạo một ứng dụng:
-
-```bash
-featherdroid app
-```
-
-`app` tạo `~/Applications/Featherdroid.app`, mở lên là chạy `featherdroid up`. Log ghi vào `~/.local/share/featherdroid/launcher.log`. Nếu bạn chuyển file `featherdroid` đi chỗ khác thì chạy lại `featherdroid app`. Ứng dụng này không đọc được biến môi trường trong shell của bạn, chẳng hạn `ANDROID_HOME`.
-
-## Cài game
-
-> **Đọc luật của game trước.** Có game không chạy trên emulator, có game hạn chế hoặc phạt tài khoản chơi trên emulator. featherdroid không giấu chuyện đang chạy emulator và không giả mạo thiết bị.
-
-1. Chạy `featherdroid up` và chờ cửa sổ emulator hiện ra.
-2. Mở **Play Store** trong cửa sổ đó và đăng nhập tài khoản Google.
-3. Tìm game rồi bấm **Cài đặt**.
-4. Mở game từ danh sách ứng dụng. Bấm chuột là chạm vào màn hình.
-
-## Game tự thoát hoặc không tải được
-
-Cho Android thêm RAM:
-
-```bash
+featherdroid up --tier test
+featherdroid install app.apk
+adb -s 127.0.0.1:5599 shell am start -n <package>/<activity>
 featherdroid down
-featherdroid up --memory 3072
 ```
 
-Ứng dụng do `featherdroid app` tạo ra thì luôn dùng mức mặc định 2048 MB.
+`setup` tạo máy ảo và tải image Android. Lần `setup` đầu mất 203 giây trên đường truyền nhanh, và máy ảo chiếm 4,9 GB đĩa.
 
-## Màn hình bị nhoè
+`monkey` không mở được ứng dụng trên redroid, hãy dùng `am start`. Muốn nhìn màn hình thì chạy `featherdroid screen`.
 
-Màn Retina phóng to khung hình nhỏ cho vừa cửa sổ. Muốn nét hơn ở màn hình dọc thì chạy `featherdroid down`, rồi `featherdroid up --tier standard`.
+`down` tắt máy ảo nên RAM được trả lại. Dữ liệu Android vẫn nằm trên đĩa của máy ảo.
 
-## Tắt và xoá
+## RAM và tier
 
-`featherdroid down` tắt Android và lưu snapshot, nên lần `up` sau nhanh hơn.
+Tier quyết định cỡ máy ảo. Nếu không truyền `--tier`, máy Mac từ 12 GB RAM trở lên sẽ nhận `full`, nên khi kiểm thử hãy truyền `--tier test`. Ứng dụng bị giết vì thiếu RAM thì chuyển sang `--tier lite`. Tier mới có hiệu lực sau khi `featherdroid down`.
 
-Muốn xoá hẳn ứng dụng và dữ liệu Android:
+| Tier | RAM máy ảo | CPU máy ảo |
+| --- | --- | --- |
+| `test` | 768 MiB | 1 |
+| `lite` | 1,5 GiB | tối đa 4 |
+| `standard` | 3 GiB | tối đa 4 |
+| `full` | 4 GiB | tối đa 4 |
+
+## Ứng dụng hệ thống bị tắt
+
+Để đỡ tốn RAM, `up` tắt các ứng dụng hệ thống mà kiểm thử ít khi cần, trong đó có Bluetooth, điện thoại, in ấn, lịch, danh bạ, đồng hồ, camera, thư viện ảnh, nhạc và sao lưu. Chúng bị tắt luôn trong volume dữ liệu đó. Muốn bật lại cái nào thì chạy:
 
 ```bash
-featherdroid down
-avdmanager delete avd --name featherdroid
+adb -s 127.0.0.1:5599 shell pm enable <package>
 ```
+
+## Đồ hoạ
+
+Mọi thứ đều vẽ bằng CPU. Game cần chip đồ hoạ sẽ chạy chậm hoặc không chạy.
 
 ## Số đo
 
-Chưa có số nào đo trên Mac. Các số dưới đây đo trên một máy Linux 36 luồng, chạy cùng tier `game`, không mở cửa sổ và vẽ bằng phần mềm. Mỗi số là trung bình của hai lần chạy.
+Apple M4 (10 nhân, 16 GB RAM), macOS 15.8.3, Lima 2.3.1, tier `test`, đang mở F-Droid, build từ mã nguồn. Mỗi số là trung vị của 5 lần chạy, kèm khoảng dao động. Cột cuối là Android Emulator (ATD API 31, không cửa sổ) mà featherdroid dùng trước đây, đo xen kẽ từng lần.
 
-| Đo cái gì | Kết quả |
-| --- | --- |
-| Khởi động nguội | 40 giây |
-| Lần khởi động sau từ snapshot | 5 giây |
-| RAM máy chủ mà emulator dùng | 3,1 GB |
-| CPU máy chủ khi đang cuộn màn hình | 1,5 nhân |
+| Đo cái gì | redroid trong Lima | Android Emulator |
+| --- | --- | --- |
+| Bộ nhớ của tiến trình máy ảo (`top`) | 777 MB (776 đến 778) | 2415 MB (2411 đến 2795) |
+| Các tiến trình phụ, resident | 35 MB (32 đến 74) | 20 MB (12 đến 26) |
+| CPU lúc rảnh, phần trăm một nhân | 1,6 (1,0 đến 2,9) | 3,6 (3,2 đến 4,2) |
+| Giây CPU từ lúc bật đến 45 giây sau khi mở ứng dụng | 16,4 (14,9 đến 33,5) | 12,6 (12,1 đến 27,5) |
+| `up` nguội, thời gian thực | 13,3 giây (13,0 đến 41,5) | 9,9 giây (8,9 đến 19,1) |
+| Màn hình | 270x480, 120 dpi | 270x480, 120 dpi |
+
+Máy ảo redroid tốn khoảng một phần ba bộ nhớ và lúc rảnh ăn CPU ít hơn. Đổi lại nó khởi động chậm hơn và tốn nhiều CPU hơn lúc bật.
+
+## Xoá
+
+Lệnh này xoá hẳn ứng dụng và dữ liệu Android của bạn.
+
+```bash
+featherdroid down
+limactl delete featherdroid
+```
+
+## Chơi game màn hình ngang
+
+[Nhánh `macos`](https://github.com/vuongpa/featherdroid/tree/macos) là một thử nghiệm riêng, dùng Android Emulator có Google Play để chơi game màn hình ngang. Phần này không nằm trong bản phát hành và chưa được kiểm trên máy Mac.
+
+> **Đọc luật của game trước.** Có game không chạy trên emulator, có game hạn chế hoặc phạt tài khoản chơi trên emulator.
+
+Cách build và cài game nằm trong [hướng dẫn của nhánh đó](https://github.com/vuongpa/featherdroid/blob/macos/docs/macos.md), viết bằng tiếng Anh.

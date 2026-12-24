@@ -25,7 +25,7 @@ LANGUAGES = {
         "download": "Download",
         "documentation": "Documentation",
         "source": "Source",
-        "description": "Run Android on a low-end Linux machine without virtualization.",
+        "description": "Lightweight Android for low-end Linux machines and for automated tests on macOS.",
         "license": "Apache-2.0 license",
         "logo": "Logo from Noto Emoji",
     },
@@ -38,7 +38,7 @@ LANGUAGES = {
         "download": "Tải về",
         "documentation": "Tài liệu",
         "source": "Mã nguồn",
-        "description": "Chạy Android trên máy Linux yếu, không cần ảo hoá.",
+        "description": "Android gọn nhẹ cho máy Linux yếu và để kiểm thử tự động trên macOS.",
         "license": "Giấy phép Apache-2.0",
         "logo": "Logo ghép từ Noto Emoji",
     },
@@ -70,6 +70,11 @@ def render(source, version):
     body = converter.convert(text)
     body = body.replace("<table>", '<div class="scroll"><table>').replace("</table>", "</table></div>")
     body = re.sub(r"<code>[^<]*</code>", lambda code: re.sub(r"(?<=[^<][/:])", "<wbr>", code.group(0)), body)
+    body = re.sub(
+        r"<code>[^<]*</code>",
+        lambda code: re.sub(r"--[\w-]+", r'<span class="flag">\g<0></span>', code.group(0)),
+        body,
+    )
     heading = re.search(r"<h1[^>]*>(.*?)</h1>", body, re.S)
     if not heading:
         sys.exit(f"{source}: no top-level heading")

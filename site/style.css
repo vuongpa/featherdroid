@@ -220,7 +220,8 @@ th {
 	background: linear-gradient(#f6f8fb, #e4e9f1);
 }
 
-td:first-child code {
+td:first-child code,
+.flag {
 	white-space: nowrap;
 }
 

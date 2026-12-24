@@ -2,7 +2,7 @@
 
 Run `featherdroid doctor` first. It names what is missing and prints a `Fix:` line.
 
-## The kernel has not loaded binder
+## Linux: the kernel has not loaded binder
 
 ```text
 [error]   binder: the kernel has not loaded binder
@@ -26,7 +26,7 @@ featherdroid setup
 
 redroid cannot run on a kernel that has no binder module.
 
-## Docker says permission denied
+## Linux: Docker says permission denied
 
 Your user is not in the `docker` group, or the group is not active yet.
 
@@ -36,7 +36,7 @@ sudo usermod -aG docker $USER
 
 Log out and back in, then run `featherdroid doctor` again.
 
-## Docker is not running
+## Linux: Docker is not running
 
 If `doctor` reports that it cannot connect to the Docker daemon, start it:
 
@@ -44,23 +44,45 @@ If `doctor` reports that it cannot connect to the Docker daemon, start it:
 sudo systemctl enable --now docker
 ```
 
-## scrcpy is not installed
+## macOS: Lima or adb is not installed
 
-Only `featherdroid screen` needs scrcpy. The other commands work without it.
+`doctor` reports `limactl` or `adb` as an `[error]`. Install them:
 
 ```bash
-sudo apt install scrcpy
+brew install lima android-platform-tools
 ```
 
-featherdroid expects scrcpy 1.25 or newer.
+## macOS: the virtual machine is not created
+
+`doctor` reports `virtual machine` as `[missing]`. Run `featherdroid setup`. `featherdroid up` also creates it on its first run.
+
+## macOS: an app is killed for lack of memory
+
+The `test` tier is small. Start again with a bigger virtual machine:
+
+```bash
+featherdroid down
+featherdroid up --tier lite
+```
+
+## scrcpy is not installed
+
+Only `featherdroid screen` needs scrcpy. The other commands work without it. On Linux run `sudo apt install scrcpy`. On macOS run `brew install scrcpy`. featherdroid expects scrcpy 1.25 or newer.
 
 ## Android stops or does not finish booting
 
-`up` prints the last lines of the container log. To read more, run:
+`up` prints the last lines of the container log. To read more on Linux, run:
 
 ```bash
 docker logs featherdroid
 sudo dmesg | tail -n 30
+```
+
+On macOS, both logs are inside the virtual machine:
+
+```bash
+limactl shell featherdroid sudo docker logs featherdroid
+limactl shell featherdroid sudo dmesg | tail -n 30
 ```
 
 Then start from a new container:
@@ -83,6 +105,10 @@ featherdroid up --port 6000
 
 The default image is 64-bit only. An APK that holds only 32-bit libraries does not install.
 
+## An app does not start from a test script
+
+`monkey` does not start apps on redroid. Use `adb shell am start -n <package>/<activity>`.
+
 ## An app or a game refuses to run
 
 redroid has no Google Play. Apps that check Play Integrity, and games with anti-cheat, usually do not work.
@@ -91,10 +117,20 @@ redroid has no Google Play. Apps that check Play Integrity, and games with anti-
 
 This deletes your Android apps and data for good.
 
+On Linux:
+
 ```bash
 featherdroid down
 docker volume rm featherdroid-data
 featherdroid up
+```
+
+On macOS:
+
+```bash
+featherdroid down
+limactl delete featherdroid
+featherdroid setup
 ```
 
 If your problem is not here, [open an issue](https://github.com/vuongpa/featherdroid/issues) and include the output of `featherdroid doctor`.
