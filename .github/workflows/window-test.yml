@@ -1,0 +1,93 @@
+name: window-test
+
+on:
+  push:
+    branches: [window]
+
+permissions:
+  contents: write
+
+env:
+  GH_TOKEN: ${{ github.token }}
+
+jobs:
+  viewer:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check on macOS and build the viewer as the release does
+        run: |
+          mkdir out
+          {
+            sw_vers && swiftc --version &&
+              rustup component add rustfmt clippy &&
+              cargo fmt --check &&
+              cargo clippy --all-targets -- -D warnings &&
+              cargo test &&
+              sh scripts/package.sh viewer
+          } >out/viewer.log 2>&1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: viewer
+          path: dist/featherdroid-viewer
+          if-no-files-found: error
+      - if: always()
+        run: sh .github/window-test/publish.sh out viewer reset
+
+  package:
+    needs: viewer
+    runs-on: ubuntu-latest
+    env:
+      ZIG: zig-x86_64-linux-0.17.1
+      ZIG_URL: https://ziglang.org/download/0.17.1
+      ZIG_SHA256: 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
+      CODESIGN_DIR: apple-codesign-0.29.0-x86_64-unknown-linux-musl
+      CODESIGN_URL: https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0
+      CODESIGN_SHA256: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup target add x86_64-unknown-linux-musl aarch64-apple-darwin
+      - name: Install zig and rcodesign
+        run: |
+          mkdir "$RUNNER_TEMP/tools"
+          cd "$RUNNER_TEMP/tools"
+          curl -fsSLO "$ZIG_URL/$ZIG.tar.xz"
+          curl -fsSLO "$CODESIGN_URL/$CODESIGN_DIR.tar.gz"
+          printf '%s  %s\n' "$ZIG_SHA256" "$ZIG.tar.xz" "$CODESIGN_SHA256" "$CODESIGN_DIR.tar.gz" | sha256sum -c
+          tar -xJf "$ZIG.tar.xz"
+          tar -xzf "$CODESIGN_DIR.tar.gz"
+          echo "$PWD/$ZIG" >> "$GITHUB_PATH"
+          echo "$PWD/$CODESIGN_DIR" >> "$GITHUB_PATH"
+      - uses: actions/download-artifact@v4
+        with:
+          name: viewer
+          path: ${{ runner.temp }}/viewer
+      - name: Package as the release does
+        env:
+          FEATHERDROID_VIEWER: ${{ runner.temp }}/viewer/featherdroid-viewer
+        run: |
+          mkdir out
+          sh scripts/package.sh macos >out/package.log 2>&1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - if: always()
+        run: sh .github/window-test/publish.sh out package
+
+  app:
+    needs: package
+    runs-on: macos-15-intel
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Run the app
+        timeout-minutes: 50
+        run: bash .github/window-test/app-job.sh
+      - if: always()
+        run: sh .github/window-test/publish.sh out app
