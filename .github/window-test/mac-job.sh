@@ -16,6 +16,8 @@ cat out/swiftc.log
 swiftc -O -o "$test/poke" .github/window-test/poke.swift
 
 sed -i '' 's/from_secs(180)/from_secs(900)/' src/up.rs
+sed -i '' 's/"host"/"swiftshader_indirect"/' src/emulator/engine.rs
+grep -n swiftshader_indirect src/emulator/engine.rs
 cargo build --release
 
 export APP=$test/Featherdroid.app

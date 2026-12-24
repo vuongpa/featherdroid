@@ -24,4 +24,4 @@ jobs:
         timeout-minutes: 50
         run: bash .github/window-test/mac-job.sh
       - if: always()
-        run: sh .github/window-test/publish.sh out probe-${{ matrix.os }}
+        run: sh .github/window-test/publish.sh out drive-${{ matrix.os }}
