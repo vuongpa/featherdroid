@@ -14,7 +14,7 @@ procs() {
 
 booted() {
 	for i in $(seq 180); do
-		[ "$(adb_ shell getprop sys.boot_completed)" = 1 ] && log "booted after $i tries, $(python3 "$HERE/probe.py")" && return 0
+		[ "$(adb_ shell 'getprop sys.boot_completed; ls /data/local/tmp/featherdroid-game-trim-1' | tr '\n' ' ')" = "1 /data/local/tmp/featherdroid-game-trim-1 " ] && log "booted after $i tries, $(python3 "$HERE/probe.py")" && return 0
 		if [ "$i" -gt 6 ] && [ -z "$(qemu)" ]; then return 1; fi
 		"$POKE" windows | grep -q UserNotificationCenter && "$POKE" click 900 394
 		[ $((i % 6)) = 0 ] && log "$(python3 "$HERE/probe.py")"
@@ -47,9 +47,18 @@ if ! booted; then
 	shot 03-boot-failed
 	procs "boot failed"
 	keep_logs boot-failed
-	exit 0
+	"$POKE" key 36
+	stopped
+	log "open the app again after the failed first boot"
+	open "$APP"
+	sleep 5
+	if ! booted; then
+		shot 03-boot-failed-again
+		keep_logs boot-failed-again
+		exit 0
+	fi
 fi
-sleep 25
+sleep 60
 shot 04-booted
 procs "booted"
 log "window $(window)"
@@ -57,27 +66,27 @@ log "window $(window)"
 "$HOME/Library/Android/sdk/emulator/emulator" -version 2>&1 | head -1 >>"$OUT/drive.log"
 
 adb_ shell am start -a android.settings.SETTINGS >/dev/null
-sleep 8
+sleep 24
 shot 05-settings
 "$POKE" scroll $(at 320 250) -20
-sleep 3
+sleep 9
 shot 06-scrolled
 toolbar Home
-sleep 4
+sleep 12
 shot 07-home
 adb_ shell am start -a android.settings.SETTINGS >/dev/null
-sleep 5
+sleep 15
 click 320 130
-sleep 5
+sleep 15
 shot 08-tapped
 toolbar Back
-sleep 4
+sleep 12
 shot 09-back
 toolbar "Recent Apps"
-sleep 4
+sleep 12
 shot 10-recents
 "$POKE" key 53
-sleep 3
+sleep 9
 shot 11-escape
 
 field() {
@@ -91,20 +100,20 @@ keys_during() {
 	adb_ shell 'rm -f /data/local/tmp/keys.txt'
 	"$ADB" -s emulator-5580 shell 'getevent -l > /data/local/tmp/keys.txt' &
 	recorder=$!
-	sleep 3
+	sleep 9
 	"$@"
-	sleep 4
+	sleep 12
 	kill "$recorder"
 	log "keys $name: $(adb_ shell cat /data/local/tmp/keys.txt | awk '/EV_KEY/ && /DOWN/ { sub("KEY_", "", $(NF-1)); printf "%s ", $(NF-1) }')"
 }
 
 search() {
 	toolbar Home
-	sleep 2
+	sleep 6
 	adb_ shell am force-stop com.google.android.settings.intelligence >/dev/null
 	adb_ shell am force-stop com.android.settings.intelligence >/dev/null
 	adb_ shell am start -a android.settings.APP_SEARCH_SETTINGS >/dev/null
-	sleep 8
+	sleep 24
 }
 
 search
@@ -120,42 +129,42 @@ keys_during pasted "$POKE" key 9 cmd
 field pasted
 shot 14-pasted
 "$POKE" key 36
-sleep 3
+sleep 9
 shot 15-enter
 
 toolbar "Screenshot to Desktop"
-sleep 6
+sleep 18
 shot 16-screenshot-taken
 ls -l "$HOME/Desktop" >>"$OUT/drive.log" 2>&1
 cp "$HOME/Desktop/Featherdroid "*.png "$OUT/17-desktop-file.png" 2>/dev/null
 
 toolbar Home
-sleep 3
+sleep 9
 toolbar "Full Screen"
-sleep 4
+sleep 12
 shot 18-fullscreen
 "$POKE" key 3 cmd ctrl
-sleep 4
+sleep 12
 procs "idle on the home screen"
 
 log "open the app again while it runs"
 before=$(qemu)
 open "$APP"
-sleep 8
+sleep 24
 shot 19-opened-twice
 procs "opened twice"
 log "qemu before $before after $(qemu)"
 
 log "close the window"
 "$POKE" key 13 cmd
-sleep 2
+sleep 6
 shot 20-window-closed
 stopped
 keep_logs first-session
 
 log "second start, from the saved snapshot"
 open "$APP"
-sleep 5
+sleep 15
 shot 21-second-start
 booted
 sleep 15
@@ -165,7 +174,7 @@ procs "second start"
 log "kill the launcher, the window must follow and Android stay"
 before=$(qemu)
 kill -9 "$(launcher)"
-sleep 5
+sleep 15
 log "after launcher kill: viewer=$(viewer) qemu=$(qemu)"
 open "$APP"
 sleep 15
@@ -194,17 +203,17 @@ stopped
 open "$APP"
 sleep 9
 "$POKE" key 12 cmd
-sleep 1
+sleep 3
 shot 26-quit-while-booting
 stopped
 
 log "the emulator dies"
 open "$APP"
-sleep 8
+sleep 24
 booted
 sleep 10
 kill -9 "$(qemu)"
-sleep 8
+sleep 24
 shot 27-emulator-died
 procs "emulator died"
 "$POKE" key 36
@@ -212,7 +221,7 @@ stopped
 
 log "the viewer dies"
 open "$APP"
-sleep 8
+sleep 24
 booted
 sleep 10
 kill -9 "$(viewer)"
