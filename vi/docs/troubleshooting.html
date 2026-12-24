@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.2.1</small></a>
+<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.3.0</small></a>
 <a href="../../docs/troubleshooting.html" lang="en" hreflang="en">English</a>
 </header>
 <nav><a href="../index.html">Trang chủ</a><a href="../download.html">Tải về</a><a href="getting-started.html" aria-current="page">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
@@ -53,6 +53,11 @@ featherdroid setup
 <pre><code class="language-bash">featherdroid down
 featherdroid up --tier lite
 </code></pre>
+<h2 id="macos-featherdroidapp-không-mở-được">macOS: Featherdroid.app không mở được</h2>
+<p>macOS chặn lần mở đầu của bản tải về. Xem <a href="macos.html#lần-đầu-macos-sẽ-chặn">lần đầu macOS sẽ chặn</a>.</p>
+<p>Nếu app mở được rồi mới lỗi thì hộp thoại cho biết lý do. Toàn bộ log ở <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>launcher.log</code>, log riêng của emulator ở <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>emulator.log</code>.</p>
+<h2 id="tải-game-bị-đứt-hoặc-lỗi">Tải game bị đứt hoặc lỗi</h2>
+<p>Chạy lại <code>featherdroid setup <span class="flag">--game</span></code>, hoặc mở lại Featherdroid.app. Nó tải tiếp từ chỗ dừng. File không khớp checksum của Google sẽ bị xoá và lần sau tải lại. Kiểm tra xem đĩa còn trống không.</p>
 <h2 id="chưa-cài-scrcpy">Chưa cài scrcpy</h2>
 <p>Chỉ lệnh <code>featherdroid screen</code> cần scrcpy. Các lệnh khác vẫn chạy bình thường. Trên Linux chạy <code>sudo apt install scrcpy</code>. Trên macOS chạy <code>brew install scrcpy</code>. featherdroid cần scrcpy 1.25 trở lên.</p>
 <h2 id="android-dừng-giữa-chừng-hoặc-khởi-động-mãi-không-xong">Android dừng giữa chừng hoặc khởi động mãi không xong</h2>

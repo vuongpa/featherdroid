@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.2.1</small></a>
+<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.3.0</small></a>
 <a href="../../docs/macos.html" lang="en" hreflang="en">English</a>
 </header>
 <nav><a href="../index.html">Trang chủ</a><a href="../download.html">Tải về</a><a href="getting-started.html" aria-current="page">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
@@ -19,6 +19,7 @@
 <aside><ul><li><a href="install.html">Cài featherdroid</a></li><li><a href="getting-started.html">Bắt đầu</a></li><li><a href="commands.html">Lệnh và cấu hình</a></li><li><a href="macos.html" aria-current="page">macOS</a></li><li><a href="troubleshooting.html">Xử lý sự cố</a></li></ul></aside>
 <main>
 <h1 id="macos">macOS</h1>
+<p>Muốn chơi game thì tải app: xem <a href="#chơi-game-màn-hình-ngang">chơi game màn hình ngang</a>. Phần còn lại của trang này nói về việc kiểm thử ứng dụng Android bằng dòng lệnh.</p>
 <p>Trên máy Mac, featherdroid chạy redroid bên trong một máy ảo nhỏ của <a href="https://lima-vm.io">Lima</a>. redroid là container nên cần kernel Linux, và máy ảo lo phần đó. Máy ảo chạy Ubuntu 24.04 với Docker, module <code>binder_linux</code> và swap nén. Nó không chia sẻ thư mục nào với máy Mac của bạn.</p>
 <p>featherdroid đã được đo trên Apple M4, macOS 15.8.3, Lima 2.3.1. Các lần đo đó dùng bản build từ mã nguồn. Chưa ai chạy thử bản macOS tải về với Android, và chưa ai chạy featherdroid trên máy Mac chip Intel.</p>
 <h2 id="cài-đặt">Cài đặt</h2>
@@ -158,25 +159,52 @@ featherdroid down
 limactl delete featherdroid
 </code></pre>
 <h2 id="chơi-game-màn-hình-ngang">Chơi game màn hình ngang</h2>
-<p><code><span class="flag">--game</span></code> dùng Android Emulator thay cho redroid. Bản này có Google Play và đồ hoạ phần cứng, màn hình 640x360, tối đa 30 khung hình mỗi giây, không có tiếng. Có trong bản phát hành từ 0.2.0. Chưa được thử trên máy Mac và chưa thử game nào.</p>
+<p>Featherdroid.app dùng Android Emulator thay cho redroid. Bản này có Google Play và đồ hoạ phần cứng, màn hình 640x360, tối đa 30 khung hình mỗi giây, không có tiếng. Cần máy Mac chip Apple chạy macOS 12 trở lên. Không cần Java, Homebrew hay terminal.</p>
 <blockquote>
 <p><strong>Đọc luật của game trước.</strong> Có game không chạy trên emulator, có game hạn chế hoặc phạt tài khoản chơi trên emulator. featherdroid không giấu việc đang dùng emulator và không giả thiết bị.</p>
 </blockquote>
-<pre><code class="language-bash">brew install --cask android-commandlinetools temurin
-curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh
-featherdroid setup --game
+<h3 id="cài-app">Cài app</h3>
+<ol>
+<li>Tải <a href="https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip">Featherdroid-macos-arm64.zip</a>. Safari tự giải nén. Dùng trình duyệt khác thì bấm đúp vào file zip.</li>
+<li>Kéo <strong>Featherdroid</strong> vào <strong>Applications</strong>.</li>
+<li>Mở lên.</li>
+</ol>
+<h3 id="lần-đầu-macos-sẽ-chặn">Lần đầu macOS sẽ chặn</h3>
+<p>App chỉ được ký ad hoc, không có chứng chỉ Developer ID của Apple và chưa được Apple công chứng (notarize). Vì vậy macOS không cho mở bản tải về và báo là Apple không xác minh được. Mỗi bản tải mới chỉ cần cho phép một lần:</p>
+<ul>
+<li>macOS 15 trở lên: bấm <strong>Done</strong>, mở <strong>System Settings</strong>, vào <strong>Privacy &amp; Security</strong>, kéo xuống, bấm <strong>Open Anyway</strong> ở dòng Featherdroid rồi xác nhận.</li>
+<li>macOS 14 trở về trước: giữ Control rồi bấm vào app, chọn <strong>Open</strong>, rồi <strong>Open</strong> lần nữa.</li>
+</ul>
+<h3 id="lần-chạy-đầu">Lần chạy đầu</h3>
+<ol>
+<li>Một hộp thoại hỏi bạn có đồng ý hai giấy phép của Google không. <strong>Read licenses</strong> mở nội dung. <strong>Accept</strong> bắt đầu tải. <strong>Quit</strong> thì không tải gì.</li>
+<li>Một cửa sổ hiện tiến độ tải: khoảng 1,7 GB từ Google, có đối chiếu checksum của Google. Đóng cửa sổ là huỷ. Mở lại Featherdroid thì tải tiếp từ chỗ dừng.</li>
+<li>Android khởi động trong cửa sổ emulator. Đăng nhập <strong>Play Store</strong>, cài game rồi mở. Bấm chuột là chạm.</li>
+</ol>
+<p>Sau lần chạy đầu máy cần khoảng 7 GB đĩa, cài thêm gì thì tăng thêm.</p>
+<p>Những lần sau mở là vào thẳng. Đóng cửa sổ emulator là tắt Android. Ứng dụng và tài khoản Google vẫn nằm trong máy ảo, <code>~/<wbr>.android/<wbr>avd/<wbr>featherdroid.avd</code>.</p>
+<p>Nếu máy đã có Android SDK đủ emulator, platform tools và image Android 11 có Google Play, ví dụ cài bằng Homebrew, featherdroid dùng luôn và không tải gì. Nếu chưa có thì nó để SDK riêng ở <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>sdk</code>.</p>
+<p>Có lỗi thì một hộp thoại cho biết lý do. Toàn bộ log ở <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>launcher.log</code>.</p>
+<p>Nếu bạn từng tạo app bằng <code>featherdroid app</code> ở bản 0.2, hãy xoá <code>~/<wbr>Applications/<wbr>Featherdroid.app</code>. Bản tải về thay cho lệnh đó.</p>
+<h3 id="thêm-ram">Thêm RAM</h3>
+<p>App cho Android 2048 MB. Game tự thoát hoặc không tải được thì bật Android với nhiều RAM hơn từ terminal. Thiết lập này giữ đến khi Android tắt:</p>
+<pre><code class="language-bash">/Applications/Featherdroid.app/Contents/MacOS/featherdroid down --game
+/Applications/Featherdroid.app/Contents/MacOS/featherdroid up --game --memory 3072
+</code></pre>
+<h3 id="dùng-terminal">Dùng terminal</h3>
+<p>Chương trình dòng lệnh làm được y như app, hỏi giấy phép bằng câu <code>y/<wbr>N</code>. Chạy được cả trên Linux x86_64.</p>
+<pre><code class="language-bash">featherdroid setup --game
 featherdroid up --game
+featherdroid down --game
 </code></pre>
-<p><code>setup <span class="flag">--game</span></code> tải emulator và image Android 11 có Google Play, vài GB. Được hỏi thì đồng ý giấy phép. Sau đó đăng nhập <strong>Play Store</strong> ngay trong cửa sổ emulator, cài game rồi mở. Bấm chuột là chạm.</p>
-<p><code>featherdroid app</code> tạo <code>~/<wbr>Applications/<wbr>Featherdroid.app</code>, mở lên là vào màn chơi game. Log nằm ở <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>launcher.log</code>.</p>
-<p><code>featherdroid down <span class="flag">--game</span></code> tắt máy và giữ dữ liệu.</p>
-<p>Game tự thoát hoặc không tải được thì cho Android thêm RAM:</p>
-<pre><code class="language-bash">featherdroid down --game
-featherdroid up --game --memory 3072
-</code></pre>
-<p>App tạo bởi <code>featherdroid app</code> luôn dùng 2048 MB.</p>
+<p>Trên Linux x86_64, vẽ bằng CPU và không mở cửa sổ, bật từ đầu mất 40 giây và emulator dùng 3,1 GB RAM.</p>
+<h3 id="đã-thử-tới-đâu">Đã thử tới đâu</h3>
+<p><code>up <span class="flag">--game</span></code> đã chạy được game trên máy Mac chip Apple, với SDK cài bằng Homebrew. App, các hộp thoại và phần tự tải chưa được thử trên máy Mac. Phần tải và khởi động lần đầu đã chạy trên Linux x86_64.</p>
 <p><code>up <span class="flag">--game</span></code> tắt hiệu ứng chuyển động và tắt những thứ game không cần, trong đó có YouTube, Maps, Photos, Gmail, Meet, Android Auto, Bluetooth, in ấn và giọng đọc. Play Store, Play services, Chrome, bàn phím và màn hình chính vẫn giữ.</p>
-<p>Lệnh này chạy được cả trên Linux x86_64. Ở đó, vẽ bằng CPU và không mở cửa sổ, bật từ đầu mất 40 giây và emulator dùng 3,1 GB RAM.</p>
+<h3 id="gỡ-app">Gỡ app</h3>
+<p>Lệnh này xoá hẳn game và tài khoản Google trong máy ảo. Kéo Featherdroid khỏi Applications vào thùng rác, rồi chạy:</p>
+<pre><code class="language-bash">rm -rf ~/.local/share/featherdroid ~/.android/avd/featherdroid.avd ~/.android/avd/featherdroid.ini
+</code></pre>
 </main>
 </div>
 <footer>

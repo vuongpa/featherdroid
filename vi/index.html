@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.2.1</small></a>
+<a class="brand" href="index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.3.0</small></a>
 <a href="../index.html" lang="en" hreflang="en">English</a>
 </header>
 <nav><a href="index.html" aria-current="page">Trang chủ</a><a href="download.html">Tải về</a><a href="docs/getting-started.html">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
@@ -19,11 +19,14 @@
 <h1 id="android-cho-máy-linux-yếu-và-để-kiểm-thử-trên-mac">Android cho máy Linux yếu và để kiểm thử trên Mac</h1>
 <p>featherdroid là một lệnh nhỏ, chạy Android trong container <a href="https://github.com/remote-android/redroid-doc">redroid</a> và hiện màn hình ra một cửa sổ. Dùng để chạy và thử ứng dụng Android ở những chỗ Android Emulator quá nặng. Trên Linux không cần máy ảo, không cần VT-x. Trên macOS, cùng container đó chạy trong một máy ảo nhỏ của <a href="https://lima-vm.io">Lima</a>.</p>
 <div class="download">
-<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">Tải 0.2.1 cho Linux x86_64</a>
-<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Tải 0.2.1 cho Mac chip Apple</a>
-<p>Bản Linux khoảng 500 KB. Bản Mac tải về thì chưa ai chạy thử với Android. <a href="download.html">Mã kiểm tra và các cách cài khác</a></p>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip">Tải app Mac 0.3.0</a>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">Tải 0.3.0 cho Linux x86_64</a>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Dòng lệnh cho Mac</a>
+<p>App Mac dành cho chip Apple, để chơi game. Bản dòng lệnh cho Linux khoảng 500 KB. Hai bản Mac tải về đều chưa được chạy thử trên máy Mac. <a href="download.html">Mã kiểm tra và các cách cài khác</a></p>
 </div>
 
+<h2 id="chơi-game-trên-mac">Chơi game trên Mac</h2>
+<p>Tải app, kéo <strong>Featherdroid</strong> vào <strong>Applications</strong> rồi mở. App hỏi bạn có đồng ý giấy phép của Google không, tải Android có Google Play rồi mở màn hình game. Không cần Java, Homebrew hay terminal. Lần đầu macOS bắt bạn cho phép app một lần: <a href="docs/macos.html#lần-đầu-macos-sẽ-chặn">hướng dẫn macOS</a> chỉ cách làm.</p>
 <h2 id="chạy-android">Chạy Android</h2>
 <p>Trước hết cài những thứ featherdroid cần điều khiển. Trên Ubuntu:</p>
 <pre><code class="language-bash">sudo apt install docker.io adb scrcpy
@@ -76,7 +79,6 @@ featherdroid screen
   install &lt;apk&gt;          install an APK file
   status                 show the current state
   down                   shut Android down and keep its data
-  app                    create a macOS app that starts the game screen
   help                   show this help
 
 Add --game to a command to use the Android Emulator, with Google Play and
@@ -167,7 +169,7 @@ This machine is not ready. Fix the [error] items above.
 <li>redroid không có Google Play. Ứng dụng kiểm Play Integrity và game có chống gian lận thường không chạy được ở đó.</li>
 <li>Trên macOS, mọi thứ đều vẽ bằng CPU.</li>
 <li>Chưa có file tải cho Mac chip Intel, và không hỗ trợ Windows.</li>
-<li>Muốn chơi game màn hình ngang thì thêm <code><span class="flag">--game</span></code>: lệnh này chạy Android Emulator có Google Play. Chưa được thử trên máy Mac. Xem <a href="docs/macos.html">hướng dẫn macOS</a>.</li>
+<li>Muốn chơi game màn hình ngang thì thêm <code><span class="flag">--game</span></code>: lệnh này chạy Android Emulator có Google Play. Trên Mac thì tải app. Xem <a href="docs/macos.html#chơi-game-màn-hình-ngang">hướng dẫn macOS</a>.</li>
 </ul>
 <blockquote>
 <p><strong>Bảo mật.</strong> Container chạy với <code><span class="flag">--privileged</span></code>, gần như là giao quyền root trên máy đang chạy nó. Trên macOS máy đó là máy ảo, không chia sẻ thư mục nào với Mac của bạn. ADB chỉ nghe ở <code>127.0.0.1</code>. Đừng mở nó ra mạng, và đừng cài file APK bạn không tin tưởng.</p>

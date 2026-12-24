@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.2.1</small></a>
+<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.3.0</small></a>
 <a href="../../docs/install.html" lang="en" hreflang="en">English</a>
 </header>
 <nav><a href="../index.html">Trang chủ</a><a href="../download.html">Tải về</a><a href="getting-started.html" aria-current="page">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
@@ -20,6 +20,7 @@
 <main>
 <h1 id="cài-featherdroid">Cài featherdroid</h1>
 <p>featherdroid chạy trên Linux x86_64 và macOS. Windows không được hỗ trợ.</p>
+<p>Chỉ muốn chơi game trên máy Mac chip Apple thì không cần làm gì trong trang này. Tải <a href="macos.html#chơi-game-màn-hình-ngang">app</a>.</p>
 <h2 id="cần-có-gì">Cần có gì</h2>
 <p>Trên Linux:</p>
 <ul>
@@ -66,6 +67,10 @@ install -m755 featherdroid ~/.local/bin/featherdroid
 <pre><code class="language-bash">rustup target add x86_64-unknown-linux-musl
 cargo build --release --target x86_64-unknown-linux-musl
 install -Dm755 target/x86_64-unknown-linux-musl/release/featherdroid ~/.local/bin/featherdroid
+</code></pre>
+<p>Muốn build Featherdroid.app và gói dòng lệnh cho macOS thì chạy lệnh dưới trong bản clone. File nằm ở <code>dist/<wbr></code>. Trên Linux x86_64 lệnh này biên dịch chéo, cần <a href="https://ziglang.org">Zig</a> và <a href="https://github.com/indygreg/apple-platform-rs">rcodesign</a>.</p>
+<pre><code class="language-bash">rustup target add aarch64-apple-darwin
+sh scripts/package.sh macos
 </code></pre>
 <h2 id="gỡ-bỏ">Gỡ bỏ</h2>
 <p>Các lệnh dưới đây xoá hẳn ứng dụng và dữ liệu Android của bạn, không lấy lại được.</p>

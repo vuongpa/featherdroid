@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="index.html"><img src="logo.svg" width="30" height="30" alt="">featherdroid <small>0.2.1</small></a>
+<a class="brand" href="index.html"><img src="logo.svg" width="30" height="30" alt="">featherdroid <small>0.3.0</small></a>
 <a href="vi/index.html" lang="vi" hreflang="vi">Tiếng Việt</a>
 </header>
 <nav><a href="index.html" aria-current="page">Home</a><a href="download.html">Download</a><a href="docs/getting-started.html">Documentation</a><a href="https://github.com/vuongpa/featherdroid">Source</a></nav>
@@ -19,11 +19,14 @@
 <h1 id="android-for-low-end-linux-machines-and-for-testing-on-a-mac">Android for low-end Linux machines and for testing on a Mac</h1>
 <p>featherdroid is a small command that runs Android in a <a href="https://github.com/remote-android/redroid-doc">redroid</a> container and shows its screen in a window. Use it to run and test Android apps where the Android Emulator is too heavy. On Linux it needs no virtual machine and no VT-x. On macOS it runs the same container inside a small <a href="https://lima-vm.io">Lima</a> virtual machine.</p>
 <div class="download">
-<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">Download 0.2.1 for Linux x86_64</a>
-<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Download 0.2.1 for Mac, Apple Silicon</a>
-<p>About 500 KB on Linux. Nobody has tried the Mac download with Android yet. <a href="download.html">Checksums and other ways to install</a></p>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/Featherdroid-macos-arm64.zip">Download the Mac app 0.3.0</a>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">Download 0.3.0 for Linux x86_64</a>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Command line, Mac</a>
+<p>The Mac app is for Apple Silicon and plays games. The command line program is about 500 KB on Linux. Neither Mac download has been tried on a Mac yet. <a href="download.html">Checksums and other ways to install</a></p>
 </div>
 
+<h2 id="play-a-game-on-a-mac">Play a game on a Mac</h2>
+<p>Download the app, drag <strong>Featherdroid</strong> to <strong>Applications</strong>, and open it. It asks you to accept Google's licenses, downloads Android with Google Play, and opens the game screen. No Java, Homebrew, or terminal. macOS asks you to allow the app once: the <a href="docs/macos.html#macos-blocks-it-the-first-time">macOS guide</a> shows how.</p>
 <h2 id="get-android-running">Get Android running</h2>
 <p>First install what featherdroid drives. On Ubuntu:</p>
 <pre><code class="language-bash">sudo apt install docker.io adb scrcpy
@@ -76,7 +79,6 @@ featherdroid screen
   install &lt;apk&gt;          install an APK file
   status                 show the current state
   down                   shut Android down and keep its data
-  app                    create a macOS app that starts the game screen
   help                   show this help
 
 Add --game to a command to use the Android Emulator, with Google Play and
@@ -167,7 +169,7 @@ This machine is not ready. Fix the [error] items above.
 <li>redroid has no Google Play. Apps that check Play Integrity and games with anti-cheat usually do not work there.</li>
 <li>On macOS, the CPU renders all graphics without <code><span class="flag">--game</span></code>.</li>
 <li>There is no download for an Intel Mac, and Windows is not supported.</li>
-<li>To play a landscape game, add <code><span class="flag">--game</span></code>: it runs the Android Emulator with Google Play. It has not been tried on a Mac yet. See the <a href="docs/macos.html">macOS guide</a>.</li>
+<li>To play a landscape game, add <code><span class="flag">--game</span></code>: it runs the Android Emulator with Google Play. On a Mac, download the app. See the <a href="docs/macos.html#playing-a-landscape-game">macOS guide</a>.</li>
 </ul>
 <blockquote>
 <p><strong>Security.</strong> The container runs with <code><span class="flag">--privileged</span></code>, which is close to giving it root on the machine that runs it. On macOS that machine is the virtual machine, which shares no folder with your Mac. ADB listens on <code>127.0.0.1</code> only. Do not expose it to the network, and do not install APKs you do not trust.</p>

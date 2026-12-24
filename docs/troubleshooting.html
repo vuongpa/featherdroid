@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="../index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.2.1</small></a>
+<a class="brand" href="../index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.3.0</small></a>
 <a href="../vi/docs/troubleshooting.html" lang="vi" hreflang="vi">Tiếng Việt</a>
 </header>
 <nav><a href="../index.html">Home</a><a href="../download.html">Download</a><a href="getting-started.html" aria-current="page">Documentation</a><a href="https://github.com/vuongpa/featherdroid">Source</a></nav>
@@ -53,6 +53,11 @@ featherdroid setup
 <pre><code class="language-bash">featherdroid down
 featherdroid up --tier lite
 </code></pre>
+<h2 id="macos-featherdroidapp-does-not-open">macOS: Featherdroid.app does not open</h2>
+<p>macOS blocks the first start of a downloaded copy. See <a href="macos.html#macos-blocks-it-the-first-time">macOS blocks it the first time</a>.</p>
+<p>If the app starts and then fails, its dialog gives the reason. The full output is in <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>launcher.log</code>, and the emulator's own log is in <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>emulator.log</code>.</p>
+<h2 id="the-game-download-stops-or-fails">The game download stops or fails</h2>
+<p>Run <code>featherdroid setup <span class="flag">--game</span></code>, or open Featherdroid.app, again. The download continues where it stopped. A download that does not match Google's checksum is deleted and fetched again on the next run. Check that you have free disk space.</p>
 <h2 id="scrcpy-is-not-installed">scrcpy is not installed</h2>
 <p>Only <code>featherdroid screen</code> needs scrcpy. The other commands work without it. On Linux run <code>sudo apt install scrcpy</code>. On macOS run <code>brew install scrcpy</code>. featherdroid expects scrcpy 1.25 or newer.</p>
 <h2 id="android-stops-or-does-not-finish-booting">Android stops or does not finish booting</h2>
