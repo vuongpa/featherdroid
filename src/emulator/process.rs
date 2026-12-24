@@ -1,10 +1,14 @@
 use std::fs;
 use std::path::PathBuf;
+use std::thread;
+use std::time::Duration;
 
 use crate::failure::Failure;
 use crate::shell::Shell;
 
 const LOG_TAIL_LINES: usize = 30;
+const EXEC_CHECKS: usize = 20;
+const EXEC_PAUSE: Duration = Duration::from_millis(50);
 
 pub struct TrackedProcess<'a> {
     shell: &'a dyn Shell,
@@ -36,8 +40,14 @@ impl<'a> TrackedProcess<'a> {
             .ok()
             .filter(|pid| *pid != 0)?;
         let args = ["-ww", "-p", &pid.to_string(), "-o", "command="];
-        let command = self.shell.run("ps", &args).ok()?;
-        self.is_ours(&command).then_some(pid)
+        for _ in 0..EXEC_CHECKS {
+            let command = self.shell.run("ps", &args).ok()?;
+            if !hides_arguments(&command) {
+                return self.is_ours(&command).then_some(pid);
+            }
+            thread::sleep(EXEC_PAUSE);
+        }
+        None
     }
 
     pub fn launch(&self, program: &str, args: &[&str]) -> Result<(), Failure> {
@@ -88,5 +98,36 @@ impl<'a> TrackedProcess<'a> {
         self.identity
             .iter()
             .all(|pair| words.windows(2).any(|window| window == pair))
+    }
+}
+
+fn hides_arguments(command: &str) -> bool {
+    command.starts_with('[') || command.starts_with('(')
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::{FakeRoot, FakeShell, ok};
+    use std::cell::Cell;
+
+    const IDENTITY: &[[&str; 2]] = &[["-avd", "featherdroid"]];
+
+    #[test]
+    fn a_process_caught_between_two_programs_is_still_found() {
+        let root = FakeRoot::new();
+        root.file("emulator.pid", "4242\n");
+        let checks = Cell::new(0);
+        let shell = FakeShell::new(move |_| {
+            checks.set(checks.get() + 1);
+            ok(match checks.get() {
+                1 => "[emulator]",
+                2 => "(qemu-system-aarc)",
+                _ => "qemu-system-aarch64 -avd featherdroid",
+            })
+        });
+        let process = TrackedProcess::new(&shell, root.path().into(), "emulator", IDENTITY);
+
+        assert_eq!(process.running(), Some(4242));
     }
 }
