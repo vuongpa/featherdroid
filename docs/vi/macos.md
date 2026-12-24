@@ -165,7 +165,9 @@ Trên Linux x86_64, vẽ bằng CPU và không mở cửa sổ, bật từ đầ
 
 ### Đã thử tới đâu
 
-`up --game` đã chạy được game trên máy Mac chip Apple, với SDK cài bằng Homebrew. App, các hộp thoại và phần tự tải chưa được thử trên máy Mac. Phần tải và khởi động lần đầu đã chạy trên Linux x86_64.
+`up --game` đã chạy được game trên máy Mac chip Apple, với SDK cài bằng Homebrew, và app đã tự cài đặt rồi khởi động được Android trên máy đó.
+
+Cửa sổ game chưa được thử trên chip Apple. Nó đã được chạy thử trên một máy Mac Intel vẽ đồ hoạ bằng CPU: Android khởi động trong cửa sổ, bấm chuột, cuộn, gõ phím, các nút trên thanh tiêu đề, chụp màn hình, toàn màn hình, đóng và mở lại đều chạy. Phần dán đoạn chữ dài được kiểm trên emulator thật ở Linux x86_64.
 
 `up --game` tắt hiệu ứng chuyển động và tắt những thứ game không cần, trong đó có YouTube, Maps, Photos, Gmail, Meet, Android Auto, Bluetooth, in ấn và giọng đọc. Play Store, Play services, Chrome, bàn phím và màn hình chính vẫn giữ.
 

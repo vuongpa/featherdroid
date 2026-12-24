@@ -165,7 +165,9 @@ On Linux x86_64, with software rendering and no window, a cold start took 40 s a
 
 ### What has been tried
 
-`up --game` has run a game on a Mac with Apple Silicon, with an SDK from Homebrew. The app, its dialogs, and the built-in download have not been tried on a Mac yet. The download and first boot were run on Linux x86_64.
+`up --game` has run a game on a Mac with Apple Silicon, with an SDK from Homebrew, and the app has set itself up and booted Android on one.
+
+The game window has not been tried on Apple Silicon yet. It was driven on an Intel Mac with software graphics: Android booted in it, and clicking, scrolling, typing, the title bar buttons, screenshots, full screen, closing and reopening worked. Pasting long text was checked against a real emulator on Linux x86_64.
 
 `up --game` turns off animations and disables what a game does not use, among them YouTube, Maps, Photos, Gmail, Meet, Android Auto, Bluetooth, printing and speech. Play Store, Play services, Chrome, the keyboard and the launcher stay.
 
