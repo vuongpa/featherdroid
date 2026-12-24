@@ -24,6 +24,9 @@ cargo build --release --target x86_64-unknown-linux-musl
 - `src/doctor.rs` and `src/up.rs` implement those flows; `src/wait.rs` is the polling policy.
 - `src/bundle.rs` writes the macOS app.
 - `src/testing.rs` provides the fakes used by tests.
+- `docs/` and `docs/vi/` are the user documentation. Keep both languages in step.
+- `site/` renders `docs/` and `site/pages/` into `site/dist`: `uv run --with-requirements site/requirements.txt python site/build.py`.
+- `scripts/package.sh` builds the release archive and `scripts/install.sh` installs it.
 
 ## Traits
 
