@@ -36,9 +36,21 @@ The tier sets the size of the virtual machine. Without `--tier`, a Mac with 12 G
 | Tier | VM memory | VM CPUs |
 | --- | --- | --- |
 | `test` | 768 MiB | 1 |
-| `lite` | 1.5 GiB | up to 4 |
+| `lite` | 1 GiB | up to 4 |
 | `standard` | 3 GiB | up to 4 |
 | `full` | 4 GiB | up to 4 |
+
+A React Native shop app was measured on the `lite` screen, 540x960, while its home feed was scrolled. Median of 3 runs on an Apple M4:
+
+| VM memory | Memory footprint | Time stalled on memory | Background processes killed |
+| --- | --- | --- | --- |
+| 768 MiB | 777 MB | 4.2% | 1 or 2 |
+| 1 GiB | 1033 MB | 1.2% | 0 |
+| 1.5 GiB | 1538 MB | 0.1% | 0 |
+
+The app stayed running in every run. Heavier screens were not measured. If yours needs more memory, use `--tier standard`.
+
+The virtual machine also turns off Ubuntu services it does not need, such as multipath, modem, disk and automatic update services.
 
 ## Disabled system apps
 

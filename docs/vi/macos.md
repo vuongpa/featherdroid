@@ -36,9 +36,21 @@ Tier quyết định cỡ máy ảo. Nếu không truyền `--tier`, máy Mac t�
 | Tier | RAM máy ảo | CPU máy ảo |
 | --- | --- | --- |
 | `test` | 768 MiB | 1 |
-| `lite` | 1,5 GiB | tối đa 4 |
+| `lite` | 1 GiB | tối đa 4 |
 | `standard` | 3 GiB | tối đa 4 |
 | `full` | 4 GiB | tối đa 4 |
+
+Một app mua bán viết bằng React Native đã được đo ở màn hình của `lite` (540x960) trong lúc cuộn trang chủ. Trung vị của 3 lần chạy trên Apple M4:
+
+| RAM máy ảo | RAM thực chiếm | Thời gian bị khựng vì thiếu RAM | Tiến trình nền bị giết |
+| --- | --- | --- | --- |
+| 768 MiB | 777 MB | 4,2% | 1 hoặc 2 |
+| 1 GiB | 1033 MB | 1,2% | 0 |
+| 1,5 GiB | 1538 MB | 0,1% | 0 |
+
+App không bị tắt trong lần chạy nào. Các màn nặng hơn chưa được đo. App của bạn cần nhiều RAM hơn thì dùng `--tier standard`.
+
+Máy ảo cũng tắt các dịch vụ Ubuntu không dùng tới, như multipath, modem, ổ đĩa và tự cập nhật.
 
 ## Ứng dụng hệ thống bị tắt
 

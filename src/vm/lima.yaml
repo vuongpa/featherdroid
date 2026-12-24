@@ -33,3 +33,7 @@ provision:
         swapon -p 100 /dev/zram0
       fi
       sysctl -w vm.swappiness=100
+      for unit in multipathd.socket multipathd.service ModemManager.service udisks2.service unattended-upgrades.service syslog.socket rsyslog.service; do
+        systemctl disable --now "$unit" 2>/dev/null || true
+      done
+      systemctl mask --now polkit.service 2>/dev/null || true

@@ -31,6 +31,8 @@ redroid is a container, not a virtual machine. macOS has no Linux kernel to shar
 - 1 GiB of zstd zram swap with `vm.swappiness=100`.
 - `DefaultTasksMax=infinity`. systemd caps a container at 15% of the kernel thread limit, which is 722 threads in a 768 MiB VM, and Android crash-looped on it.
 - Unused system apps are disabled once per data volume.
+- `lite` gets 1 GiB, a third less than 1.5 GiB, at the cost of about 450 MB in swap under a React Native app.
+- Unused Ubuntu services are disabled, which freed about 55 MB. That includes automatic updates, so the VM is patched only when it is recreated.
 - Tried and dropped: `ro.config.low_ram=true` (16 low-memory kills against 0 to 2), disabling SystemUI (boot went from about 3 s to 32 s).
 
 ## Game screen

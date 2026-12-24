@@ -48,7 +48,7 @@ On macOS, the tier also sets the size of the virtual machine, which is what limi
 | Tier | VM memory | VM CPUs |
 | --- | --- | --- |
 | `test` | 768 MiB | 1 |
-| `lite` | 1.5 GiB | up to 4 |
+| `lite` | 1 GiB | up to 4 |
 | `standard` | 3 GiB | up to 4 |
 | `full` | 4 GiB | up to 4 |
 

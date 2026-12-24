@@ -154,6 +154,8 @@ mod tests {
             "echo 1G > /sys/block/zram0/disksize",
             "swapon -p 100 /dev/zram0",
             "sysctl -w vm.swappiness=100",
+            "unattended-upgrades.service",
+            "systemctl mask --now polkit.service",
         ] {
             assert!(config.contains(step), "{step}");
         }

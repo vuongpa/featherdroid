@@ -48,7 +48,7 @@ Trên macOS, tier còn quyết định cỡ máy ảo, và chính cỡ máy ảo
 | Tier | RAM máy ảo | CPU máy ảo |
 | --- | --- | --- |
 | `test` | 768 MiB | 1 |
-| `lite` | 1,5 GiB | tối đa 4 |
+| `lite` | 1 GiB | tối đa 4 |
 | `standard` | 3 GiB | tối đa 4 |
 | `full` | 4 GiB | tối đa 4 |
 
