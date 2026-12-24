@@ -54,7 +54,7 @@ featherdroid down
 </tr>
 <tr>
 <td><code>lite</code></td>
-<td>1,5 GiB</td>
+<td>1 GiB</td>
 <td>tối đa 4</td>
 </tr>
 <tr>
@@ -69,6 +69,39 @@ featherdroid down
 </tr>
 </tbody>
 </table></div>
+<p>Một app mua bán viết bằng React Native đã được đo ở màn hình của <code>lite</code> (540x960) trong lúc cuộn trang chủ. Trung vị của 3 lần chạy trên Apple M4:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>RAM máy ảo</th>
+<th>RAM thực chiếm</th>
+<th>Thời gian bị khựng vì thiếu RAM</th>
+<th>Tiến trình nền bị giết</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>768 MiB</td>
+<td>777 MB</td>
+<td>4,2%</td>
+<td>1 hoặc 2</td>
+</tr>
+<tr>
+<td>1 GiB</td>
+<td>1033 MB</td>
+<td>1,2%</td>
+<td>0</td>
+</tr>
+<tr>
+<td>1,5 GiB</td>
+<td>1538 MB</td>
+<td>0,1%</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>App không bị tắt trong lần chạy nào. Các màn nặng hơn chưa được đo. App của bạn cần nhiều RAM hơn thì dùng <code><span class="flag">--tier</span> standard</code>.</p>
+<p>Máy ảo cũng tắt các dịch vụ Ubuntu không dùng tới, như multipath, modem, ổ đĩa và tự cập nhật.</p>
 <h2 id="ứng-dụng-hệ-thống-bị-tắt">Ứng dụng hệ thống bị tắt</h2>
 <p>Để đỡ tốn RAM, <code>up</code> tắt các ứng dụng hệ thống mà kiểm thử ít khi cần, trong đó có Bluetooth, điện thoại, in ấn, lịch, danh bạ, đồng hồ, camera, thư viện ảnh, nhạc và sao lưu. Chúng bị tắt luôn trong volume dữ liệu đó. Muốn bật lại cái nào thì chạy:</p>
 <pre><code class="language-bash">adb -s 127.0.0.1:5599 shell pm enable &lt;package&gt;

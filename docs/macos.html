@@ -54,7 +54,7 @@ featherdroid down
 </tr>
 <tr>
 <td><code>lite</code></td>
-<td>1.5 GiB</td>
+<td>1 GiB</td>
 <td>up to 4</td>
 </tr>
 <tr>
@@ -69,6 +69,39 @@ featherdroid down
 </tr>
 </tbody>
 </table></div>
+<p>A React Native shop app was measured on the <code>lite</code> screen, 540x960, while its home feed was scrolled. Median of 3 runs on an Apple M4:</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>VM memory</th>
+<th>Memory footprint</th>
+<th>Time stalled on memory</th>
+<th>Background processes killed</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>768 MiB</td>
+<td>777 MB</td>
+<td>4.2%</td>
+<td>1 or 2</td>
+</tr>
+<tr>
+<td>1 GiB</td>
+<td>1033 MB</td>
+<td>1.2%</td>
+<td>0</td>
+</tr>
+<tr>
+<td>1.5 GiB</td>
+<td>1538 MB</td>
+<td>0.1%</td>
+<td>0</td>
+</tr>
+</tbody>
+</table></div>
+<p>The app stayed running in every run. Heavier screens were not measured. If yours needs more memory, use <code><span class="flag">--tier</span> standard</code>.</p>
+<p>The virtual machine also turns off Ubuntu services it does not need, such as multipath, modem, disk and automatic update services.</p>
 <h2 id="disabled-system-apps">Disabled system apps</h2>
 <p>To save memory, <code>up</code> disables system apps that tests rarely need, among them Bluetooth, telephony, printing, calendar, contacts, clock, camera, gallery, music, and backup. They stay disabled in that data volume. To turn one back on, run:</p>
 <pre><code class="language-bash">adb -s 127.0.0.1:5599 shell pm enable &lt;package&gt;
