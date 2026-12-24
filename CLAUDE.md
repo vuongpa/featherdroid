@@ -21,6 +21,9 @@ cargo build --release --target x86_64-unknown-linux-musl
 - `src/shell.rs` holds the `Shell` trait and `ProcessShell`.
 - `src/doctor.rs`, `src/setup.rs` and `src/up.rs` implement those flows.
 - `src/testing.rs` provides the fakes used by tests.
+- `docs/` and `docs/vi/` are the user documentation. Keep both languages in step.
+- `site/` renders `docs/` and `site/pages/` into `site/dist`: `uv run --with-requirements site/requirements.txt python site/build.py`.
+- `scripts/package.sh` builds the release archive and `scripts/install.sh` installs it.
 
 ## Traits
 
