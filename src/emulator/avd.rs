@@ -83,7 +83,7 @@ fn overrides(profile: &Profile, cores: usize) -> Vec<(&'static str, String)> {
         ("hw.ramSize", memory_mb(profile).to_string()),
         ("hw.cpu.ncore", cores.to_string()),
         ("hw.keyboard", "yes".to_string()),
-        ("disk.dataPartition.size", "8G".to_string()),
+        ("disk.dataPartition.size", "16G".to_string()),
     ];
     settings.extend(DISABLED_HARDWARE.map(|key| (key, "no".to_string())));
     settings
@@ -160,7 +160,7 @@ mod tests {
             "hw.ramSize=2048",
             "hw.cpu.ncore=4",
             "hw.keyboard=yes",
-            "disk.dataPartition.size=8G",
+            "disk.dataPartition.size=16G",
         ] {
             assert!(lines.contains(&expected), "{expected}\n{config}");
         }
