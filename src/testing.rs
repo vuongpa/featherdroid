@@ -11,6 +11,8 @@ use crate::doctor::Check;
 use crate::emulator::Installation;
 use crate::emulator::avd::Avd;
 use crate::emulator::engine::EmulatorEngine;
+use crate::emulator::frontend::{Frontend, Step};
+use crate::emulator::packages::{License, Package, packages};
 use crate::emulator::provision::EmulatorProvision;
 use crate::emulator::sdk::AndroidSdk;
 use crate::engine::{LaunchSpec, Status};
@@ -337,6 +339,77 @@ impl Provision for FakePlatform {
     }
 }
 
+pub struct FakeFrontend {
+    accepts: bool,
+    asked: RefCell<Vec<Vec<&'static str>>>,
+    cancelled: Cell<bool>,
+}
+
+impl FakeFrontend {
+    pub fn accepting() -> FakeFrontend {
+        FakeFrontend {
+            accepts: true,
+            asked: RefCell::default(),
+            cancelled: Cell::new(false),
+        }
+    }
+
+    pub fn declining() -> FakeFrontend {
+        FakeFrontend {
+            accepts: false,
+            ..FakeFrontend::accepting()
+        }
+    }
+
+    pub fn cancel(&self) {
+        self.cancelled.set(true);
+    }
+
+    pub fn asked(&self) -> Vec<Vec<&'static str>> {
+        self.asked.borrow().clone()
+    }
+}
+
+impl Frontend for FakeFrontend {
+    fn accept_licenses(&self, licenses: &[&License]) -> Result<bool, Failure> {
+        let ids = licenses.iter().map(|license| license.id).collect();
+        self.asked.borrow_mut().push(ids);
+        Ok(self.accepts)
+    }
+
+    fn progress(&self, _step: &Step<'_>) {}
+
+    fn cancelled(&self) -> bool {
+        self.cancelled.get()
+    }
+}
+
+fn downloaded_package(archive: &str) -> io::Result<&'static Package> {
+    [(true, "arm64-v8a"), (false, "x86_64")]
+        .into_iter()
+        .filter_map(|(mac, abi)| packages(mac, abi))
+        .flatten()
+        .find(|package| archive.ends_with(package.file))
+        .ok_or_else(|| io::Error::other("unknown archive"))
+}
+
+fn unpack(call: &str) -> io::Result<Output> {
+    let words: Vec<&str> = call.split(' ').collect();
+    let ["unzip", "-q", "-o", archive, "-d", staging] = words[..] else {
+        return fail("unexpected unzip call");
+    };
+    let package = downloaded_package(archive)?;
+    let folder = Path::new(package.component).file_name().unwrap();
+    let unpacked = Path::new(staging).join(folder);
+    fs::create_dir_all(&unpacked)?;
+    fs::write(unpacked.join(package.proof), "")?;
+    ok("")
+}
+
+fn checksum(call: &str) -> io::Result<Output> {
+    ok(&format!("{}  archive\n", downloaded_package(call)?.sha1))
+}
+
 impl FakeSdk {
     pub fn empty() -> FakeSdk {
         FakeSdk {
@@ -348,12 +421,12 @@ impl FakeSdk {
 
     pub fn with_tools() -> FakeSdk {
         let sdk = FakeSdk::empty();
-        for tool in [
-            "sdk/cmdline-tools/latest/bin/sdkmanager",
-            "sdk/cmdline-tools/latest/bin/avdmanager",
+        for file in [
+            "sdk/platform-tools/adb",
             "sdk/emulator/emulator",
+            "sdk/system-images/android-30/google_apis_playstore/arm64-v8a/system.img",
         ] {
-            sdk.root.file(tool, "");
+            sdk.root.file(file, "");
         }
         sdk
     }
@@ -364,8 +437,16 @@ impl FakeSdk {
         sdk
     }
 
+    pub fn path(&self) -> PathBuf {
+        self.root.path().join("sdk")
+    }
+
+    pub fn state(&self) -> PathBuf {
+        self.root.path().join("state")
+    }
+
     pub fn root(&self) -> String {
-        self.root.path().join("sdk").display().to_string()
+        self.path().display().to_string()
     }
 
     pub fn avd_home(&self) -> String {
@@ -388,13 +469,13 @@ impl FakeSdk {
         self.obeys_quit.set(false);
     }
 
-    fn installation(&self) -> Installation {
+    pub fn installation(&self) -> Installation {
         Installation {
             mac: true,
             abi: "arm64-v8a",
-            sdk: AndroidSdk::locate(true, Some(self.root().into()), &[]),
+            sdk: AndroidSdk::locate(None, &[], self.path(), "arm64-v8a"),
             avd: Avd::new(self.avd_home().into()),
-            state_directory: self.root.path().join("state"),
+            state_directory: self.state(),
         }
     }
 
@@ -410,18 +491,44 @@ impl FakeSdk {
         &self,
         shell: &'a FakeShell,
         platform: &'a FakePlatform,
+        frontend: &'a dyn Frontend,
     ) -> EmulatorProvision<'a> {
-        EmulatorProvision::new(shell, self.installation(), platform)
+        EmulatorProvision::new(shell, self.installation(), platform, frontend)
     }
 
     pub fn shell(&self) -> FakeShell {
-        let root = self.root.clone();
+        FakeShell::new(self.responder())
+    }
+
+    pub fn shell_failing(&self, prefix: &'static str) -> FakeShell {
+        self.shell_answering(prefix, || fail("it broke"))
+    }
+
+    pub fn shell_answering(
+        &self,
+        prefix: &'static str,
+        answer: fn() -> io::Result<Output>,
+    ) -> FakeShell {
+        let respond = self.responder();
+        FakeShell::new(move |call| {
+            if call.starts_with(prefix) {
+                answer()
+            } else {
+                respond(call)
+            }
+        })
+    }
+
+    fn responder(&self) -> impl Fn(&str) -> io::Result<Output> + 'static {
         let command = self.command.clone();
         let obeys_quit = self.obeys_quit.clone();
-        FakeShell::new(move |call| {
+        move |call: &str| {
             if let Some(launch) = call.strip_prefix("spawn env ") {
                 command.replace(Some(launch.to_string()));
                 return ok(EMULATOR_PID);
+            }
+            if call.starts_with("spawn ") {
+                return ok("7");
             }
             if call.starts_with("ps ") {
                 return match command.borrow().as_deref() {
@@ -432,10 +539,16 @@ impl FakeSdk {
             if call.ends_with("emu kill") && obeys_quit.get() || call.starts_with("kill ") {
                 command.replace(None);
             }
-            if call.contains("avdmanager create avd") {
-                root.file(AVD_CONFIG, "PlayStore.enabled=true\n");
+            if call.starts_with("unzip ") {
+                return unpack(call);
+            }
+            if call.starts_with("shasum ") || call.starts_with("sha1sum ") {
+                return checksum(call);
+            }
+            if call.ends_with("getprop sys.boot_completed") {
+                return ok("1\n");
             }
             ok("")
-        })
+        }
     }
 }

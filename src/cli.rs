@@ -14,7 +14,6 @@ pub fn usage(setup: &str) -> String {
   install <apk>          install an APK file
   status                 show the current state
   down                   shut Android down and keep its data
-  app                    create a macOS app that starts the game screen
   help                   show this help
 
 Add --game to a command to use the Android Emulator, with Google Play and
@@ -47,17 +46,17 @@ pub struct UsageError(pub String);
 
 #[derive(Debug, PartialEq, Eq)]
 pub enum Invocation {
-    App,
+    Launch,
     Run(Command),
     Game(Command),
 }
 
 pub fn parse_invocation(args: &[String]) -> Result<Invocation, UsageError> {
     if let Some((name, rest)) = args.split_first()
-        && name == "app"
+        && name == "launch"
     {
         return match rest.first() {
-            None => Ok(Invocation::App),
+            None => Ok(Invocation::Launch),
             Some(extra) => Err(unexpected(extra)),
         };
     }
@@ -245,7 +244,7 @@ mod tests {
         assert_eq!(invoke("up --memory 3072 --game"), expected);
         assert_eq!(invoke("down --game"), Ok(Invocation::Game(Command::Down)));
         assert_eq!(invoke("down"), Ok(Invocation::Run(Command::Down)));
-        assert_eq!(invoke("app"), Ok(Invocation::App));
+        assert_eq!(invoke("launch"), Ok(Invocation::Launch));
     }
 
     #[test]
@@ -257,7 +256,7 @@ mod tests {
             "up --memory 3072",
             "up --game --memory 512",
             "up --tier game",
-            "app now",
+            "launch now",
         ] {
             assert!(invoke(line).is_err(), "{line}");
         }

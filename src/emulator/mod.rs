@@ -4,12 +4,17 @@ use crate::emulator::avd::Avd;
 use crate::emulator::sdk::AndroidSdk;
 
 pub mod avd;
-pub mod bundle;
 pub mod engine;
+pub mod frontend;
+pub mod installer;
+pub mod launch;
+pub mod native;
+pub mod packages;
 pub mod process;
 pub mod provision;
 pub mod sdk;
 pub mod shell;
+pub mod terminal;
 pub mod trim;
 
 #[derive(Debug, Clone)]

@@ -1,4 +1,4 @@
-use std::fs::File;
+use std::fs::{self, File};
 use std::io;
 use std::os::unix::process::CommandExt;
 use std::path::Path;
@@ -53,6 +53,25 @@ pub trait Shell {
 
 fn cannot_start(program: &str, error: &io::Error) -> Failure {
     Failure(format!("Could not run {program}: {error}"))
+}
+
+pub fn restart_with_log(program: &Path, argument: &str, log: &Path) -> io::Error {
+    let restart = || -> io::Result<()> {
+        if let Some(directory) = log.parent() {
+            fs::create_dir_all(directory)?;
+        }
+        let stdout = File::create(log)?;
+        let stderr = stdout.try_clone()?;
+        Err(Command::new(program)
+            .arg(argument)
+            .stdin(Stdio::null())
+            .stdout(stdout)
+            .stderr(stderr)
+            .exec())
+    };
+    restart()
+        .err()
+        .unwrap_or_else(|| io::ErrorKind::Other.into())
 }
 
 pub struct ProcessShell;

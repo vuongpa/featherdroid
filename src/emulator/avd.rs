@@ -41,6 +41,25 @@ impl Avd {
         self.config().is_file()
     }
 
+    pub fn create(&self, abi: &str) -> Result<(), Failure> {
+        let directory = self.directory();
+        let failed = |error: std::io::Error| {
+            Failure(format!(
+                "Could not create the virtual device in {}: {error}",
+                directory.display()
+            ))
+        };
+        fs::create_dir_all(&directory).map_err(failed)?;
+        let pointer = format!(
+            "avd.ini.encoding=UTF-8\npath={}\ntarget=android-30\n",
+            directory.display()
+        );
+        fs::write(self.home.join(format!("{AVD_NAME}.ini")), pointer).map_err(failed)?;
+        let staged = directory.join("config.ini.new");
+        fs::write(&staged, initial_config(abi)).map_err(failed)?;
+        fs::rename(&staged, self.config()).map_err(failed)
+    }
+
     pub fn configure(&self, profile: &Profile, cores: usize) -> Result<(), Failure> {
         let path = self.config();
         let failed = |action: &str, error: std::io::Error| {
@@ -54,9 +73,33 @@ impl Avd {
         Ok(())
     }
 
-    fn config(&self) -> PathBuf {
-        self.home.join(format!("{AVD_NAME}.avd/config.ini"))
+    fn directory(&self) -> PathBuf {
+        self.home.join(format!("{AVD_NAME}.avd"))
     }
+
+    fn config(&self) -> PathBuf {
+        self.directory().join("config.ini")
+    }
+}
+
+fn initial_config(abi: &str) -> String {
+    let cpu = if abi == "arm64-v8a" { "arm64" } else { abi };
+    format!(
+        "AvdId={AVD_NAME}
+PlayStore.enabled=true
+abi.type={abi}
+avd.ini.displayname={AVD_NAME}
+avd.ini.encoding=UTF-8
+hw.cpu.arch={cpu}
+hw.gpu.enabled=yes
+hw.mainKeys=no
+hw.sdCard=no
+image.sysdir.1=system-images/android-30/google_apis_playstore/{abi}/
+tag.display=Google Play
+tag.id=google_apis_playstore
+vm.heapSize=256
+"
+    )
 }
 
 pub fn memory_mb(profile: &Profile) -> u32 {
@@ -164,6 +207,30 @@ mod tests {
         ] {
             assert!(lines.contains(&expected), "{expected}\n{config}");
         }
+    }
+
+    #[test]
+    fn a_new_device_points_at_the_play_store_image() {
+        let root = FakeRoot::new();
+        let avd = Avd::new(root.path().to_path_buf());
+
+        avd.create("arm64-v8a").unwrap();
+
+        assert!(avd.exists());
+        let config = fs::read_to_string(root.path().join(CONFIG)).unwrap();
+        for expected in [
+            "PlayStore.enabled=true\n",
+            "abi.type=arm64-v8a\n",
+            "hw.cpu.arch=arm64\n",
+            "image.sysdir.1=system-images/android-30/google_apis_playstore/arm64-v8a/\n",
+        ] {
+            assert!(config.contains(expected), "{expected}{config}");
+        }
+        let pointer = fs::read_to_string(root.path().join("featherdroid.ini")).unwrap();
+        assert!(pointer.contains(&format!(
+            "path={}\n",
+            root.path().join("featherdroid.avd").display()
+        )));
     }
 
     #[test]

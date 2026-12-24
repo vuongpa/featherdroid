@@ -9,21 +9,18 @@ pub struct AndroidSdk {
 }
 
 impl AndroidSdk {
-    pub fn locate(mac: bool, configured: Option<PathBuf>, candidates: &[PathBuf]) -> AndroidSdk {
-        let fallback = if mac {
-            candidates.first()
-        } else {
-            candidates.last()
-        };
+    pub fn locate(
+        configured: Option<PathBuf>,
+        candidates: &[PathBuf],
+        owned: PathBuf,
+        abi: &str,
+    ) -> AndroidSdk {
         let root = configured
             .iter()
             .chain(candidates)
-            .find(|path| AndroidSdk::sdkmanager_in(path).is_file())
+            .find(|path| AndroidSdk::at(path).is_complete(abi))
             .cloned()
-            .or(configured)
-            .or_else(|| candidates.iter().find(|path| path.is_dir()).cloned())
-            .or_else(|| fallback.cloned())
-            .unwrap_or_default();
+            .unwrap_or(owned);
         AndroidSdk { root }
     }
 
@@ -40,24 +37,28 @@ impl AndroidSdk {
         &self.root
     }
 
-    pub fn sdkmanager(&self) -> PathBuf {
-        AndroidSdk::sdkmanager_in(&self.root)
-    }
-
-    fn sdkmanager_in(root: &Path) -> PathBuf {
-        root.join("cmdline-tools/latest/bin/sdkmanager")
-    }
-
-    pub fn avdmanager(&self) -> PathBuf {
-        self.root.join("cmdline-tools/latest/bin/avdmanager")
-    }
-
     pub fn emulator(&self) -> PathBuf {
         self.root.join("emulator/emulator")
     }
 
     pub fn adb(&self) -> PathBuf {
         self.root.join("platform-tools/adb")
+    }
+
+    pub fn system_image(&self, abi: &str) -> PathBuf {
+        self.root.join(format!(
+            "system-images/android-30/google_apis_playstore/{abi}/system.img"
+        ))
+    }
+
+    pub fn is_complete(&self, abi: &str) -> bool {
+        self.emulator().is_file() && self.adb().is_file() && self.system_image(abi).is_file()
+    }
+
+    fn at(root: &Path) -> AndroidSdk {
+        AndroidSdk {
+            root: root.to_path_buf(),
+        }
     }
 }
 
@@ -66,8 +67,30 @@ mod tests {
     use super::*;
     use crate::testing::FakeRoot;
 
-    fn candidates(root: &FakeRoot) -> [PathBuf; 3] {
-        ["brew", "library", "linux"].map(|name| root.path().join(name))
+    const ABI: &str = "arm64-v8a";
+
+    fn complete(root: &FakeRoot, name: &str) {
+        for file in [
+            "emulator/emulator",
+            "platform-tools/adb",
+            "system-images/android-30/google_apis_playstore/arm64-v8a/system.img",
+        ] {
+            root.file(&format!("{name}/{file}"), "");
+        }
+    }
+
+    fn locate(root: &FakeRoot, configured: Option<&str>) -> PathBuf {
+        let candidates = ["brew", "library"].map(|name| root.path().join(name));
+        AndroidSdk::locate(
+            configured.map(|name| root.path().join(name)),
+            &candidates,
+            root.path().join("owned"),
+            ABI,
+        )
+        .root()
+        .strip_prefix(root.path())
+        .unwrap()
+        .to_path_buf()
     }
 
     #[test]
@@ -79,46 +102,32 @@ mod tests {
     }
 
     #[test]
-    fn the_configured_root_wins_over_existing_directories() {
+    fn a_complete_sdk_is_used_and_the_configured_one_comes_first() {
         let root = FakeRoot::new();
-        root.file("brew/marker", "");
+        complete(&root, "library");
 
-        let sdk = AndroidSdk::locate(true, Some("/custom".into()), &candidates(&root));
+        assert_eq!(locate(&root, None), Path::new("library"));
 
-        assert_eq!(sdk.root(), Path::new("/custom"));
+        complete(&root, "custom");
+
+        assert_eq!(locate(&root, Some("custom")), Path::new("custom"));
     }
 
     #[test]
-    fn a_root_without_command_line_tools_gives_way_to_one_that_has_them() {
+    fn a_partial_sdk_is_passed_over() {
         let root = FakeRoot::new();
-        root.file("studio/marker", "");
-        root.file("brew/cmdline-tools/latest/bin/sdkmanager", "");
+        root.file("custom/emulator/emulator", "");
+        root.file("brew/platform-tools/adb", "");
+        complete(&root, "library");
 
-        let sdk = AndroidSdk::locate(true, Some(root.path().join("studio")), &candidates(&root));
-
-        assert_eq!(sdk.root(), root.path().join("brew"));
+        assert_eq!(locate(&root, Some("custom")), Path::new("library"));
     }
 
     #[test]
-    fn the_first_existing_candidate_is_used() {
+    fn without_a_complete_sdk_the_owned_directory_is_used() {
         let root = FakeRoot::new();
-        root.file("library/marker", "");
-        root.file("linux/marker", "");
+        root.file("brew/emulator/emulator", "");
 
-        let sdk = AndroidSdk::locate(true, None, &candidates(&root));
-
-        assert_eq!(sdk.root(), root.path().join("library"));
-        assert_eq!(sdk.adb(), root.path().join("library/platform-tools/adb"));
-    }
-
-    #[test]
-    fn without_any_sdk_each_system_names_its_usual_location() {
-        let root = FakeRoot::new();
-
-        let mac = AndroidSdk::locate(true, None, &candidates(&root));
-        let linux = AndroidSdk::locate(false, None, &candidates(&root));
-
-        assert_eq!(mac.root(), root.path().join("brew"));
-        assert_eq!(linux.root(), root.path().join("linux"));
+        assert_eq!(locate(&root, Some("brew")), Path::new("owned"));
     }
 }
