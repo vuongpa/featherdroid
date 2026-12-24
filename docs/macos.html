@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="../index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a class="brand" href="../index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.2.0</small></a>
 <a href="../vi/docs/macos.html" lang="vi" hreflang="vi">Tiếng Việt</a>
 </header>
 <nav><a href="../index.html">Home</a><a href="../download.html">Download</a><a href="getting-started.html" aria-current="page">Documentation</a><a href="https://github.com/vuongpa/featherdroid">Source</a></nav>
@@ -125,11 +125,25 @@ featherdroid down
 limactl delete featherdroid
 </code></pre>
 <h2 id="playing-a-landscape-game">Playing a landscape game</h2>
-<p>The <a href="https://github.com/vuongpa/featherdroid/tree/macos"><code>macos</code> branch</a> is a separate experiment that plays a landscape game with the Android Emulator, which has Google Play. It is not in the releases, and it has not been verified on a Mac.</p>
+<p><code><span class="flag">--game</span></code> runs the Android Emulator instead of redroid. It has Google Play and hardware graphics, on a 640x360 screen capped at 30 fps. It has no sound. It is in the releases since 0.2.0. It has not been tried on a Mac yet, and no game has been tried.</p>
 <blockquote>
-<p><strong>Check the rules of your game first.</strong> A game may refuse to run on an emulator, or restrict or penalise accounts that play on one.</p>
+<p><strong>Check the rules of your game first.</strong> A game may refuse to run on an emulator, or restrict or penalise accounts that play on one. featherdroid does not hide the emulator and does not spoof the device.</p>
 </blockquote>
-<p>The <a href="https://github.com/vuongpa/featherdroid/blob/macos/docs/macos.md">guide on that branch</a> has the steps to build it and install a game.</p>
+<pre><code class="language-bash">brew install --cask android-commandlinetools temurin
+curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh
+featherdroid setup --game
+featherdroid up --game
+</code></pre>
+<p><code>setup <span class="flag">--game</span></code> downloads the emulator and an Android 11 image with Google Play, several GB. Accept the licenses when asked. Then sign in to <strong>Play Store</strong> in the emulator window, install the game, and open it. A mouse click is a tap.</p>
+<p><code>featherdroid app</code> creates <code>~/<wbr>Applications/<wbr>Featherdroid.app</code>, which starts the game screen when you open it. Its output goes to <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>launcher.log</code>.</p>
+<p><code>featherdroid down <span class="flag">--game</span></code> shuts it down and keeps your data.</p>
+<p>If a game closes on its own or does not load, give Android more memory:</p>
+<pre><code class="language-bash">featherdroid down --game
+featherdroid up --game --memory 3072
+</code></pre>
+<p>The app from <code>featherdroid app</code> always uses 2048 MB.</p>
+<p><code>up <span class="flag">--game</span></code> turns off animations and disables what a game does not use, among them YouTube, Maps, Photos, Gmail, Meet, Android Auto, Bluetooth, printing and speech. Play Store, Play services, Chrome, the keyboard and the launcher stay.</p>
+<p>It also runs on Linux x86_64. There, with software rendering and no window, a cold start took 40 s and the emulator used 3.1 GB of memory.</p>
 </main>
 </div>
 <footer>

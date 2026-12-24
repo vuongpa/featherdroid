@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a class="brand" href="index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.2.0</small></a>
 <a href="../index.html" lang="en" hreflang="en">English</a>
 </header>
 <nav><a href="index.html" aria-current="page">Trang chủ</a><a href="download.html">Tải về</a><a href="docs/getting-started.html">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
@@ -19,8 +19,8 @@
 <h1 id="android-cho-máy-linux-yếu-và-để-kiểm-thử-trên-mac">Android cho máy Linux yếu và để kiểm thử trên Mac</h1>
 <p>featherdroid là một lệnh nhỏ, chạy Android trong container <a href="https://github.com/remote-android/redroid-doc">redroid</a> và hiện màn hình ra một cửa sổ. Dùng để chạy và thử ứng dụng Android ở những chỗ Android Emulator quá nặng. Trên Linux không cần máy ảo, không cần VT-x. Trên macOS, cùng container đó chạy trong một máy ảo nhỏ của <a href="https://lima-vm.io">Lima</a>.</p>
 <div class="download">
-<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">Tải 0.1.0 cho Linux x86_64</a>
-<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Tải 0.1.0 cho Mac chip Apple</a>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-linux-x86_64.tar.gz">Tải 0.2.0 cho Linux x86_64</a>
+<a class="button" href="https://github.com/vuongpa/featherdroid/releases/latest/download/featherdroid-macos-arm64.tar.gz">Tải 0.2.0 cho Mac chip Apple</a>
 <p>Bản Linux khoảng 500 KB. Bản Mac tải về thì chưa ai chạy thử với Android. <a href="download.html">Mã kiểm tra và các cách cài khác</a></p>
 </div>
 
@@ -76,7 +76,12 @@ featherdroid screen
   install &lt;apk&gt;          install an APK file
   status                 show the current state
   down                   shut Android down and keep its data
+  app                    create a macOS app that starts the game screen
   help                   show this help
+
+Add --game to a command to use the Android Emulator, with Google Play and
+hardware graphics: a 640x360 screen for one landscape game.
+  up --game [--memory &lt;MB&gt;]     2048 MB unless you say otherwise
 </code></pre>
 <p class="caption">featherdroid doctor, trên máy Linux còn thiếu bước setup và scrcpy</p>
 
@@ -159,10 +164,10 @@ This machine is not ready. Fix the [error] items above.
 <h2 id="nên-biết-trước-khi-cài">Nên biết trước khi cài</h2>
 <ul>
 <li>Image mặc định chỉ có 64-bit. File APK chỉ chứa thư viện 32-bit sẽ không cài được.</li>
-<li>Không có Google Play. Ứng dụng kiểm Play Integrity và game có chống gian lận thường không chạy được.</li>
+<li>redroid không có Google Play. Ứng dụng kiểm Play Integrity và game có chống gian lận thường không chạy được ở đó.</li>
 <li>Trên macOS, mọi thứ đều vẽ bằng CPU.</li>
 <li>Chưa có file tải cho Mac chip Intel, và không hỗ trợ Windows.</li>
-<li>Muốn chơi game màn hình ngang trên Mac thì có một thử nghiệm riêng ở <a href="https://github.com/vuongpa/featherdroid/tree/macos">nhánh <code>macos</code></a>. Phần đó chưa được kiểm trên máy Mac.</li>
+<li>Muốn chơi game màn hình ngang thì thêm <code><span class="flag">--game</span></code>: lệnh này chạy Android Emulator có Google Play. Chưa được thử trên máy Mac. Xem <a href="docs/macos.html">hướng dẫn macOS</a>.</li>
 </ul>
 <blockquote>
 <p><strong>Bảo mật.</strong> Container chạy với <code><span class="flag">--privileged</span></code>, gần như là giao quyền root trên máy đang chạy nó. Trên macOS máy đó là máy ảo, không chia sẻ thư mục nào với Mac của bạn. ADB chỉ nghe ở <code>127.0.0.1</code>. Đừng mở nó ra mạng, và đừng cài file APK bạn không tin tưởng.</p>

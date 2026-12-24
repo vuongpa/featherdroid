@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.2.0</small></a>
 <a href="../../docs/commands.html" lang="en" hreflang="en">English</a>
 </header>
 <nav><a href="../index.html">Trang chủ</a><a href="../download.html">Tải về</a><a href="getting-started.html" aria-current="page">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
@@ -60,11 +60,16 @@
 <td>Xoá container, giữ lại dữ liệu. Trên macOS tắt cả máy ảo</td>
 </tr>
 <tr>
+<td><code>app</code></td>
+<td>Chỉ macOS: tạo <code>~/<wbr>Applications/<wbr>Featherdroid.app</code>, mở lên là chạy <code>up <span class="flag">--game</span></code></td>
+</tr>
+<tr>
 <td><code>help</code></td>
 <td>In danh sách lệnh</td>
 </tr>
 </tbody>
 </table></div>
+<p>Thêm <code><span class="flag">--game</span></code> vào <code>doctor</code>, <code>setup</code>, <code>up</code>, <code>screen</code>, <code>install</code>, <code>status</code> hoặc <code>down</code> để dùng Android Emulator. Xem <a href="macos.html#chơi-game-màn-hình-ngang">chơi game màn hình ngang</a>. Khi có <code><span class="flag">--game</span></code>, <code>up</code> chỉ nhận <code><span class="flag">--memory</span> &lt;MB&gt;</code> (từ 1024, mặc định 2048), và serial ADB là <code>emulator-5580</code>.</p>
 <h2 id="tuỳ-chọn-của-up">Tuỳ chọn của <code>up</code></h2>
 <div class="scroll"><table>
 <thead>

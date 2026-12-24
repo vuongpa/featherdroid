@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="../index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a class="brand" href="../index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.2.0</small></a>
 <a href="../vi/docs/commands.html" lang="vi" hreflang="vi">Tiếng Việt</a>
 </header>
 <nav><a href="../index.html">Home</a><a href="../download.html">Download</a><a href="getting-started.html" aria-current="page">Documentation</a><a href="https://github.com/vuongpa/featherdroid">Source</a></nav>
@@ -60,11 +60,16 @@
 <td>Removes the container and keeps the data. On macOS it also stops the virtual machine</td>
 </tr>
 <tr>
+<td><code>app</code></td>
+<td>macOS only: creates <code>~/<wbr>Applications/<wbr>Featherdroid.app</code>, which runs <code>up <span class="flag">--game</span></code></td>
+</tr>
+<tr>
 <td><code>help</code></td>
 <td>Shows the list of commands</td>
 </tr>
 </tbody>
 </table></div>
+<p>Add <code><span class="flag">--game</span></code> to <code>doctor</code>, <code>setup</code>, <code>up</code>, <code>screen</code>, <code>install</code>, <code>status</code> or <code>down</code> to use the Android Emulator. See <a href="macos.html#playing-a-landscape-game">playing a landscape game</a>. With <code><span class="flag">--game</span></code>, <code>up</code> takes only <code><span class="flag">--memory</span> &lt;MB&gt;</code> (1024 or more, 2048 by default), and the ADB serial is <code>emulator-5580</code>.</p>
 <h2 id="options-of-up">Options of <code>up</code></h2>
 <div class="scroll"><table>
 <thead>

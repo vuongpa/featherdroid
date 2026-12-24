@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.1.0</small></a>
+<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.2.0</small></a>
 <a href="../../docs/macos.html" lang="en" hreflang="en">English</a>
 </header>
 <nav><a href="../index.html">Trang chủ</a><a href="../download.html">Tải về</a><a href="getting-started.html" aria-current="page">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
@@ -125,11 +125,25 @@ featherdroid down
 limactl delete featherdroid
 </code></pre>
 <h2 id="chơi-game-màn-hình-ngang">Chơi game màn hình ngang</h2>
-<p><a href="https://github.com/vuongpa/featherdroid/tree/macos">Nhánh <code>macos</code></a> là một thử nghiệm riêng, dùng Android Emulator có Google Play để chơi game màn hình ngang. Phần này không nằm trong bản phát hành và chưa được kiểm trên máy Mac.</p>
+<p><code><span class="flag">--game</span></code> dùng Android Emulator thay cho redroid. Bản này có Google Play và đồ hoạ phần cứng, màn hình 640x360, tối đa 30 khung hình mỗi giây, không có tiếng. Có trong bản phát hành từ 0.2.0. Chưa được thử trên máy Mac và chưa thử game nào.</p>
 <blockquote>
-<p><strong>Đọc luật của game trước.</strong> Có game không chạy trên emulator, có game hạn chế hoặc phạt tài khoản chơi trên emulator.</p>
+<p><strong>Đọc luật của game trước.</strong> Có game không chạy trên emulator, có game hạn chế hoặc phạt tài khoản chơi trên emulator. featherdroid không giấu việc đang dùng emulator và không giả thiết bị.</p>
 </blockquote>
-<p>Cách build và cài game nằm trong <a href="https://github.com/vuongpa/featherdroid/blob/macos/docs/macos.md">hướng dẫn của nhánh đó</a>, viết bằng tiếng Anh.</p>
+<pre><code class="language-bash">brew install --cask android-commandlinetools temurin
+curl -fsSL https://raw.githubusercontent.com/vuongpa/featherdroid/main/scripts/install.sh | sh
+featherdroid setup --game
+featherdroid up --game
+</code></pre>
+<p><code>setup <span class="flag">--game</span></code> tải emulator và image Android 11 có Google Play, vài GB. Được hỏi thì đồng ý giấy phép. Sau đó đăng nhập <strong>Play Store</strong> ngay trong cửa sổ emulator, cài game rồi mở. Bấm chuột là chạm.</p>
+<p><code>featherdroid app</code> tạo <code>~/<wbr>Applications/<wbr>Featherdroid.app</code>, mở lên là vào màn chơi game. Log nằm ở <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>launcher.log</code>.</p>
+<p><code>featherdroid down <span class="flag">--game</span></code> tắt máy và giữ dữ liệu.</p>
+<p>Game tự thoát hoặc không tải được thì cho Android thêm RAM:</p>
+<pre><code class="language-bash">featherdroid down --game
+featherdroid up --game --memory 3072
+</code></pre>
+<p>App tạo bởi <code>featherdroid app</code> luôn dùng 2048 MB.</p>
+<p><code>up <span class="flag">--game</span></code> tắt hiệu ứng chuyển động và tắt những thứ game không cần, trong đó có YouTube, Maps, Photos, Gmail, Meet, Android Auto, Bluetooth, in ấn và giọng đọc. Play Store, Play services, Chrome, bàn phím và màn hình chính vẫn giữ.</p>
+<p>Lệnh này chạy được cả trên Linux x86_64. Ở đó, vẽ bằng CPU và không mở cửa sổ, bật từ đầu mất 40 giây và emulator dùng 3,1 GB RAM.</p>
 </main>
 </div>
 <footer>
