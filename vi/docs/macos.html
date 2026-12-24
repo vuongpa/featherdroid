@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.3.0</small></a>
+<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.4.0</small></a>
 <a href="../../docs/macos.html" lang="en" hreflang="en">English</a>
 </header>
 <nav><a href="../index.html">Trang chủ</a><a href="../download.html">Tải về</a><a href="getting-started.html" aria-current="page">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
@@ -179,27 +179,69 @@ limactl delete featherdroid
 <ol>
 <li>Một hộp thoại hỏi bạn có đồng ý hai giấy phép của Google không. <strong>Read licenses</strong> mở nội dung. <strong>Accept</strong> bắt đầu tải. <strong>Quit</strong> thì không tải gì.</li>
 <li>Một cửa sổ hiện tiến độ tải: khoảng 1,7 GB từ Google, có đối chiếu checksum của Google. Đóng cửa sổ là huỷ. Mở lại Featherdroid thì tải tiếp từ chỗ dừng.</li>
-<li>Android khởi động trong cửa sổ emulator. Đăng nhập <strong>Play Store</strong>, cài game rồi mở. Bấm chuột là chạm.</li>
+<li>Android khởi động trong cửa sổ Featherdroid. Đăng nhập <strong>Play Store</strong>, cài game rồi mở. Bấm chuột là chạm.</li>
 </ol>
 <p>Sau lần chạy đầu máy cần khoảng 7 GB đĩa, cài thêm gì thì tăng thêm.</p>
-<p>Những lần sau mở là vào thẳng. Đóng cửa sổ emulator là tắt Android. Ứng dụng và tài khoản Google vẫn nằm trong máy ảo, <code>~/<wbr>.android/<wbr>avd/<wbr>featherdroid.avd</code>.</p>
+<p>Những lần sau mở là vào thẳng. Đóng cửa sổ hoặc bấm Command-Q là tắt Android. Ứng dụng và tài khoản Google vẫn nằm trong máy ảo, <code>~/<wbr>.android/<wbr>avd/<wbr>featherdroid.avd</code>.</p>
 <p>Nếu máy đã có Android SDK đủ emulator, platform tools và image Android 11 có Google Play, ví dụ cài bằng Homebrew, featherdroid dùng luôn và không tải gì. Nếu chưa có thì nó để SDK riêng ở <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>sdk</code>.</p>
 <p>Có lỗi thì một hộp thoại cho biết lý do. Toàn bộ log ở <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>launcher.log</code>.</p>
+<h3 id="cửa-sổ-game">Cửa sổ game</h3>
+<p>Cửa sổ chỉ hiện Android, không có thanh công cụ bên hông của emulator. Kéo giãn thì vẫn giữ đúng tỉ lệ màn hình game, và lần sau mở lại đúng kích thước, vị trí bạn để.</p>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Muốn</th>
+<th>Làm</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Chạm hoặc vuốt</td>
+<td>Bấm hoặc kéo chuột</td>
+</tr>
+<tr>
+<td>Cuộn</td>
+<td>Con lăn chuột hoặc hai ngón trên trackpad</td>
+</tr>
+<tr>
+<td>Quay lại</td>
+<td>Nút quay lại trên thanh tiêu đề, hoặc phím Esc</td>
+</tr>
+<tr>
+<td>Màn hình chính, ứng dụng gần đây</td>
+<td>Các nút trên thanh tiêu đề</td>
+</tr>
+<tr>
+<td>Lưu ảnh chụp màn hình ra Desktop</td>
+<td>Nút máy ảnh</td>
+</tr>
+<tr>
+<td>Toàn màn hình</td>
+<td>Nút mũi tên, hoặc Control-Command-F</td>
+</tr>
+<tr>
+<td>Gõ và dán</td>
+<td>Bàn phím, và Command-V</td>
+</tr>
+</tbody>
+</table></div>
+<p>Khi toàn màn hình, đưa con trỏ lên mép trên để hiện các nút. Lần đầu lưu ảnh, macOS có thể hỏi bạn có cho Featherdroid dùng thư mục Desktop không.</p>
+<p>Bàn phím máy chỉ gửi được chữ Latin không dấu, số và dấu câu. Ký tự khác thì bấm trên bàn phím ảo của Android.</p>
 <p>Nếu bạn từng tạo app bằng <code>featherdroid app</code> ở bản 0.2, hãy xoá <code>~/<wbr>Applications/<wbr>Featherdroid.app</code>. Bản tải về thay cho lệnh đó.</p>
 <h3 id="thêm-ram">Thêm RAM</h3>
-<p>App cho Android 2048 MB. Game tự thoát hoặc không tải được thì bật Android với nhiều RAM hơn từ terminal. Thiết lập này giữ đến khi Android tắt:</p>
-<pre><code class="language-bash">/Applications/Featherdroid.app/Contents/MacOS/featherdroid down --game
-/Applications/Featherdroid.app/Contents/MacOS/featherdroid up --game --memory 3072
+<p>App cho Android 2048 MB. Game tự thoát hoặc không tải được thì thoát Featherdroid rồi mở lại từ terminal với nhiều RAM hơn. Thiết lập này giữ đến khi bạn thoát:</p>
+<pre><code class="language-bash">/Applications/Featherdroid.app/Contents/MacOS/featherdroid launch --memory 3072
 </code></pre>
 <h3 id="dùng-terminal">Dùng terminal</h3>
-<p>Chương trình dòng lệnh làm được y như app, hỏi giấy phép bằng câu <code>y/<wbr>N</code>. Chạy được cả trên Linux x86_64.</p>
+<p>Chương trình dòng lệnh làm được y như app, hỏi giấy phép bằng câu <code>y/<wbr>N</code>, và hiện Android trong cửa sổ của emulator. Chạy được cả trên Linux x86_64.</p>
 <pre><code class="language-bash">featherdroid setup --game
 featherdroid up --game
 featherdroid down --game
 </code></pre>
 <p>Trên Linux x86_64, vẽ bằng CPU và không mở cửa sổ, bật từ đầu mất 40 giây và emulator dùng 3,1 GB RAM.</p>
 <h3 id="đã-thử-tới-đâu">Đã thử tới đâu</h3>
-<p><code>up <span class="flag">--game</span></code> đã chạy được game trên máy Mac chip Apple, với SDK cài bằng Homebrew. App, các hộp thoại và phần tự tải chưa được thử trên máy Mac. Phần tải và khởi động lần đầu đã chạy trên Linux x86_64.</p>
+<p><code>up <span class="flag">--game</span></code> đã chạy được game trên máy Mac chip Apple, với SDK cài bằng Homebrew, và app đã tự cài đặt rồi khởi động được Android trên máy đó.</p>
+<p>Cửa sổ game chưa được thử trên chip Apple. Nó đã được chạy thử trên một máy Mac Intel vẽ đồ hoạ bằng CPU: Android khởi động trong cửa sổ, bấm chuột, cuộn, gõ phím, các nút trên thanh tiêu đề, chụp màn hình, toàn màn hình, đóng và mở lại đều chạy. Phần dán đoạn chữ dài được kiểm trên emulator thật ở Linux x86_64.</p>
 <p><code>up <span class="flag">--game</span></code> tắt hiệu ứng chuyển động và tắt những thứ game không cần, trong đó có YouTube, Maps, Photos, Gmail, Meet, Android Auto, Bluetooth, in ấn và giọng đọc. Play Store, Play services, Chrome, bàn phím và màn hình chính vẫn giữ.</p>
 <h3 id="gỡ-app">Gỡ app</h3>
 <p>Lệnh này xoá hẳn game và tài khoản Google trong máy ảo. Kéo Featherdroid khỏi Applications vào thùng rác, rồi chạy:</p>
