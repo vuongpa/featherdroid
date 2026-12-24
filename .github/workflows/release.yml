@@ -8,27 +8,33 @@ permissions:
   contents: write
 
 jobs:
-  linux:
+  release:
     runs-on: ubuntu-latest
+    env:
+      ZIG: zig-x86_64-linux-0.17.1
+      ZIG_URL: https://ziglang.org/download/0.17.1
+      ZIG_SHA256: 3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a
+      CODESIGN_DIR: apple-codesign-0.29.0-x86_64-unknown-linux-musl
+      CODESIGN_URL: https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0
+      CODESIGN_SHA256: dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002
     steps:
       - uses: actions/checkout@v4
-      - run: rustup target add x86_64-unknown-linux-musl
+      - run: rustup target add x86_64-unknown-linux-musl aarch64-apple-darwin
+      - name: Install zig and rcodesign
+        run: |
+          mkdir "$RUNNER_TEMP/tools"
+          cd "$RUNNER_TEMP/tools"
+          curl -fsSLO "$ZIG_URL/$ZIG.tar.xz"
+          curl -fsSLO "$CODESIGN_URL/$CODESIGN_DIR.tar.gz"
+          printf '%s  %s\n' "$ZIG_SHA256" "$ZIG.tar.xz" "$CODESIGN_SHA256" "$CODESIGN_DIR.tar.gz" | sha256sum -c
+          tar -xJf "$ZIG.tar.xz"
+          tar -xzf "$CODESIGN_DIR.tar.gz"
+          echo "$PWD/$ZIG" >> "$GITHUB_PATH"
+          echo "$PWD/$CODESIGN_DIR" >> "$GITHUB_PATH"
       - run: cargo test
-      - run: sh scripts/package.sh
+      - run: sh scripts/package.sh linux
       - run: target/x86_64-unknown-linux-musl/release/featherdroid help
+      - run: sh scripts/package.sh macos
       - run: gh release create "$GITHUB_REF_NAME" dist/* LICENSE --verify-tag --title "featherdroid $GITHUB_REF_NAME" --generate-notes
-        env:
-          GH_TOKEN: ${{ github.token }}
-
-  macos:
-    needs: linux
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - run: rustup target add aarch64-apple-darwin
-      - run: cargo test
-      - run: sh scripts/package.sh
-      - run: target/aarch64-apple-darwin/release/featherdroid help
-      - run: gh release upload "$GITHUB_REF_NAME" dist/*
         env:
           GH_TOKEN: ${{ github.token }}
