@@ -62,7 +62,7 @@ The app shows Android in its own window. Without `featherdroid-viewer` next to t
 - On macOS the hidden emulator would still take keyboard focus from the window, and Command-Q would then quit the emulator instead of the app. `QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM` keeps it in the background.
 - `macos/viewer.swift` only draws that memory and prints one line for each input event. All decisions are in Rust.
 - Touches, text and Enter go to the emulator console, which answers in under a millisecond. Its `event send` does not reach the guest, so the other keys use `adb shell input keyevent`.
-- The console treats a backslash as an escape and refuses a lone space, so both are escaped. It drops characters outside ASCII.
+- The console treats a backslash as an escape and refuses a lone space, so both are escaped. It drops characters outside ASCII. Its input queue is small: 24 characters in one command all vanish, so text goes 8 characters at a time, 30 ms apart.
 - The emulator leaves the shared memory behind when it exits. The viewer removes it before a new emulator starts, so an old frame is never shown.
 - A running emulator that does not share its screen is restarted. One that does is reused.
 

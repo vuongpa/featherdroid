@@ -1,5 +1,7 @@
 use std::fs;
 use std::path::PathBuf;
+use std::thread;
+use std::time::Duration;
 
 use crate::device::Device;
 use crate::emulator::console::ConsoleClient;
@@ -7,7 +9,8 @@ use crate::failure::Failure;
 use crate::shell::Shell;
 
 const WAKE_KEYCODE: u32 = 224;
-const TEXT_CHUNK: usize = 64;
+const TEXT_CHUNK: usize = 8;
+const TEXT_PAUSE: Duration = Duration::from_millis(30);
 const SCREENSHOT_NAME: &str = "+Featherdroid %Y-%m-%d at %H.%M.%S.png";
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -215,7 +218,10 @@ impl<'a> InputRelay<'a> {
 
     fn write(&mut self, text: &str) -> Result<(), Failure> {
         let typed: Vec<char> = text.chars().filter(|c| !c.is_control()).collect();
-        for chunk in typed.chunks(TEXT_CHUNK) {
+        for (index, chunk) in typed.chunks(TEXT_CHUNK).enumerate() {
+            if index > 0 {
+                thread::sleep(TEXT_PAUSE);
+            }
             let escaped: String = chunk
                 .iter()
                 .map(|&c| match c {
