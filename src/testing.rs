@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use crate::engine::Status;
 use crate::host::Host;
 use crate::shell::{Output, Shell};
+use crate::vm::machine::State;
 
 pub struct FakeRoot(PathBuf);
 
@@ -55,9 +56,6 @@ pub fn host() -> Host {
     Host {
         mem_mb: 4096,
         cores: 2,
-        gpu_driver: None,
-        binder: true,
-        ashmem: false,
     }
 }
 
@@ -117,10 +115,101 @@ impl Shell for FakeShell {
 }
 
 #[derive(Clone)]
+pub struct FakeMac {
+    state: Rc<Cell<State>>,
+    docker: FakeDocker,
+    docker_broken: bool,
+    config: Rc<RefCell<(PathBuf, String)>>,
+}
+
+impl FakeMac {
+    pub fn new(state: State) -> FakeMac {
+        FakeMac {
+            state: Rc::new(Cell::new(state)),
+            docker: FakeDocker::new(Status::Absent),
+            docker_broken: false,
+            config: Rc::default(),
+        }
+    }
+
+    pub fn without_image(mut self) -> FakeMac {
+        self.docker = self.docker.without_image();
+        self
+    }
+
+    pub fn with_broken_docker(mut self) -> FakeMac {
+        self.docker_broken = true;
+        self
+    }
+
+    pub fn state(&self) -> State {
+        self.state.get()
+    }
+
+    pub fn config(&self) -> String {
+        self.config.borrow().1.clone()
+    }
+
+    pub fn config_file(&self) -> PathBuf {
+        self.config.borrow().0.clone()
+    }
+
+    pub fn shell(&self) -> FakeShell {
+        let mac = self.clone();
+        FakeShell::new(move |call| mac.respond(call))
+    }
+
+    fn respond(&self, call: &str) -> io::Result<Output> {
+        if let Some(command) = call.strip_prefix("limactl shell --workdir / featherdroid sudo ") {
+            return match self.state.get() {
+                State::Running if self.docker_broken => fail("Cannot connect to the Docker daemon"),
+                State::Running => self.docker.respond(command),
+                _ => fail("instance \"featherdroid\" is not running"),
+            };
+        }
+        let words: Vec<&str> = call.split(' ').collect();
+        match words[..] {
+            ["limactl", "list", ..] => ok(match self.state.get() {
+                State::Absent => "",
+                State::Stopped => "featherdroid Stopped\n",
+                State::Running => "featherdroid Running\n",
+            }),
+            [
+                "limactl",
+                "start",
+                "--name=featherdroid",
+                "--tty=false",
+                file,
+            ] => {
+                *self.config.borrow_mut() = (file.into(), fs::read_to_string(file)?);
+                self.state.set(State::Running);
+                ok("")
+            }
+            ["limactl", "start", ..] if self.state.get() == State::Stopped => {
+                self.state.set(State::Running);
+                ok("")
+            }
+            ["limactl", "edit", ..] if self.state.get() == State::Stopped => ok(""),
+            ["limactl", "stop", ..] if self.state.get() == State::Running => {
+                self.docker.halt();
+                self.state.set(State::Stopped);
+                ok("")
+            }
+            ["limactl", "start" | "edit" | "stop", ..] => fail("unexpected instance state"),
+            ["docker", ..] => Err(io::ErrorKind::NotFound.into()),
+            ["sysctl", ..] => ok("17179869184\n"),
+            ["adb", .., "getprop", "sys.boot_completed"] => ok("1\n"),
+            ["scrcpy", "--version"] => ok("scrcpy 3.1 <https://github.com/Genymobile/scrcpy>\n"),
+            _ => ok(""),
+        }
+    }
+}
+
+#[derive(Clone)]
 pub struct FakeDocker {
     status: Rc<Cell<Status>>,
     port: Rc<Cell<u16>>,
-    has_image: bool,
+    has_image: Rc<Cell<bool>>,
 }
 
 impl FakeDocker {
@@ -128,13 +217,19 @@ impl FakeDocker {
         FakeDocker {
             status: Rc::new(Cell::new(status)),
             port: Rc::new(Cell::new(5599)),
-            has_image: true,
+            has_image: Rc::new(Cell::new(true)),
         }
     }
 
-    pub fn without_image(mut self) -> FakeDocker {
-        self.has_image = false;
+    pub fn without_image(self) -> FakeDocker {
+        self.has_image.set(false);
         self
+    }
+
+    pub fn halt(&self) {
+        if self.status.get() == Status::Running {
+            self.status.set(Status::Exited);
+        }
     }
 
     pub fn status(&self) -> Status {
@@ -154,7 +249,11 @@ impl FakeDocker {
                 Status::Running => ok("running\n"),
                 Status::Exited => ok("exited\n"),
             },
-            ["docker", "image", ..] if !self.has_image => fail("No such image"),
+            ["docker", "image", ..] if !self.has_image.get() => fail("No such image"),
+            ["docker", "pull", ..] => {
+                self.has_image.set(true);
+                ok("")
+            }
             ["docker", "run", ..] if self.status.get() != Status::Absent => {
                 fail("Conflict. The container name is already in use")
             }

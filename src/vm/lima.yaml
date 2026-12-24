@@ -1,0 +1,35 @@
+base: template:_images/ubuntu-24.04
+vmType: vz
+cpus: @CPUS@
+memory: "@MEMORY@"
+disk: "12GiB"
+mounts: []
+containerd: {system: false, user: false}
+provision:
+  - mode: system
+    script: |
+      #!/bin/sh
+      set -eu
+      export DEBIAN_FRONTEND=noninteractive
+      if ! command -v docker >/dev/null; then
+        apt-get update
+        apt-get install -y docker.io
+      fi
+      if ! modinfo binder_linux zram >/dev/null 2>&1; then
+        apt-get update
+        apt-get install -y "linux-modules-extra-$(uname -r)"
+      fi
+      modprobe binder_linux devices=binder,hwbinder,vndbinder
+      if [ ! -f /etc/systemd/system.conf.d/featherdroid.conf ]; then
+        mkdir -p /etc/systemd/system.conf.d
+        printf '[Manager]\nDefaultTasksMax=infinity\n' > /etc/systemd/system.conf.d/featherdroid.conf
+        systemctl daemon-reexec
+      fi
+      if ! grep -q '^/dev/zram0 ' /proc/swaps; then
+        modprobe zram
+        echo zstd > /sys/block/zram0/comp_algorithm
+        echo 1G > /sys/block/zram0/disksize
+        mkswap /dev/zram0
+        swapon -p 100 /dev/zram0
+      fi
+      sysctl -w vm.swappiness=100

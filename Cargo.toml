@@ -2,7 +2,7 @@
 name = "featherdroid"
 version = "0.1.0"
 edition = "2024"
-description = "Lightweight Android for low-end Linux machines, built on redroid"
+description = "Lightweight Android: redroid on Linux, redroid in a small VM on macOS"
 license = "Apache-2.0"
 repository = "https://github.com/vuongpa/featherdroid"
 publish = false

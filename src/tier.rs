@@ -90,13 +90,7 @@ mod tests {
     use super::*;
 
     fn tier_of(mem_mb: u32, cores: usize) -> Tier {
-        Tier::of(&Host {
-            mem_mb,
-            cores,
-            gpu_driver: None,
-            binder: true,
-            ashmem: false,
-        })
+        Tier::of(&Host { mem_mb, cores })
     }
 
     #[test]

@@ -29,8 +29,9 @@ pub fn up(
 ) -> Result<(), Failure> {
     match engine.start(spec)? {
         Started::Created => println!(
-            "Container created ({} tier), waiting for Android to boot...",
-            spec.tier().name()
+            "{} ({} tier), waiting for Android to boot...",
+            engine.wording().created,
+            spec.tier.name()
         ),
         Started::Reused => println!(
             "Android is already running, reusing it. To change settings, run featherdroid down, then featherdroid up."
@@ -40,6 +41,9 @@ pub fn up(
     ensure_running(engine)?;
     let device = Device::new(shell, engine.adb_serial()?);
     wait_for_boot(engine, &device, policy)?;
+    for command in engine.boot_commands() {
+        device.run_shell(command)?;
+    }
     device.disable_animations()?;
     println!(
         "Android is ready after {:.1}s (adb {}). Open the screen with: featherdroid screen",
@@ -71,7 +75,7 @@ fn wait_for_boot(
             return Err(Failure(format!(
                 "Android did not finish booting within {}s.\n{adb_error}{}",
                 policy.deadline.as_secs(),
-                diagnostics(engine)
+                engine.diagnostics()
             )));
         }
         thread::sleep(policy.interval);
@@ -83,14 +87,8 @@ fn ensure_running(engine: &dyn Engine) -> Result<(), Failure> {
         return Ok(());
     }
     Err(Failure(format!(
-        "The Android container stopped while starting.\n{}",
-        diagnostics(engine)
+        "{}\n{}",
+        engine.wording().stopped_while_starting,
+        engine.diagnostics()
     )))
-}
-
-fn diagnostics(engine: &dyn Engine) -> String {
-    format!(
-        "Container logs (docker logs featherdroid):\n{}\nFor kernel logs: sudo dmesg | tail -n 30",
-        engine.logs().trim_end()
-    )
 }

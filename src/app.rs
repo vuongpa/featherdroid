@@ -1,12 +1,11 @@
 use std::path::Path;
 
-use crate::cli::{Command, USAGE};
+use crate::cli::{Command, usage};
 use crate::device::Device;
 use crate::doctor;
 use crate::engine::{Engine, LaunchSpec, Status};
 use crate::failure::Failure;
-use crate::host::Host;
-use crate::setup::setup;
+use crate::provision::Provision;
 use crate::shell::Shell;
 use crate::tier::Tier;
 use crate::up::{BootPolicy, up};
@@ -14,7 +13,7 @@ use crate::up::{BootPolicy, up};
 pub struct App<'a> {
     shell: &'a dyn Shell,
     engine: &'a dyn Engine,
-    root: &'a Path,
+    provision: &'a dyn Provision,
     boot: BootPolicy,
 }
 
@@ -22,13 +21,13 @@ impl<'a> App<'a> {
     pub fn new(
         shell: &'a dyn Shell,
         engine: &'a dyn Engine,
-        root: &'a Path,
+        provision: &'a dyn Provision,
         boot: BootPolicy,
     ) -> App<'a> {
         App {
             shell,
             engine,
-            root,
+            provision,
             boot,
         }
     }
@@ -36,13 +35,15 @@ impl<'a> App<'a> {
     pub fn run(&self, command: Command) -> Result<(), Failure> {
         match command {
             Command::Help => {
-                println!("{USAGE}");
+                println!("{}", usage(self.engine.wording().setup_usage));
                 Ok(())
             }
             Command::Doctor => self.doctor(),
-            Command::Setup => setup(self.shell),
+            Command::Setup => self.provision.setup(),
             Command::Up { tier, image, port } => self.up(tier, image, port),
-            Command::Screen => self.connected_device()?.mirror(),
+            Command::Screen => self
+                .connected_device()?
+                .mirror(self.engine.wording().mirror_install),
             Command::Install { apk } => self.install(&apk),
             Command::Status => self.status(),
             Command::Down => self.down(),
@@ -50,7 +51,7 @@ impl<'a> App<'a> {
     }
 
     fn doctor(&self) -> Result<(), Failure> {
-        let checks = doctor::examine(self.shell, &Host::probe(self.root)?);
+        let checks = doctor::examine(self.provision, &self.provision.host()?);
         for check in &checks {
             println!("{}", check.render());
         }
@@ -62,11 +63,21 @@ impl<'a> App<'a> {
         Ok(())
     }
 
-    fn up(&self, tier: Option<Tier>, image: Option<String>, port: u16) -> Result<(), Failure> {
-        let host = Host::probe(self.root)?;
-        doctor::preflight(self.shell, &host)?;
+    fn up(
+        &self,
+        tier: Option<Tier>,
+        image: Option<String>,
+        port: Option<u16>,
+    ) -> Result<(), Failure> {
+        let host = self.provision.host()?;
+        doctor::preflight(self.provision, &host)?;
         let tier = tier.unwrap_or_else(|| Tier::of(&host));
-        let spec = LaunchSpec::new(&host, tier, image, port);
+        let spec = LaunchSpec {
+            host,
+            tier,
+            image,
+            port,
+        };
         up(self.shell, self.engine, &spec, self.boot)
     }
 
@@ -89,7 +100,7 @@ impl<'a> App<'a> {
         match self.engine.status()? {
             Status::Absent => println!("Not created."),
             Status::Running => println!("Running (adb {}).", self.engine.adb_serial()?),
-            Status::Exited => println!("Stopped. Run featherdroid up to recreate it."),
+            Status::Exited => println!("{}", self.engine.wording().stopped_status),
         }
         Ok(())
     }
@@ -99,7 +110,7 @@ impl<'a> App<'a> {
             Device::new(self.shell, serial).disconnect();
         }
         if self.engine.stop()? {
-            println!("Android is shut down. Your data is still in the featherdroid-data volume.");
+            println!("{}", self.engine.wording().shut_down);
         } else {
             println!("Nothing is running.");
         }
@@ -110,8 +121,13 @@ impl<'a> App<'a> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::engine::RedroidEngine;
-    use crate::testing::{FakeDocker, FakeRoot, FakeShell, fail, ok};
+    use crate::redroid::engine::RedroidEngine;
+    use crate::redroid::provision::RedroidProvision;
+    use crate::testing::{FakeDocker, FakeMac, FakeRoot, FakeShell, fail, ok};
+    use crate::vm::engine::VmEngine;
+    use crate::vm::machine::State;
+    use crate::vm::provision::VmProvision;
+    use crate::vm::shell::VmShell;
     use std::cell::Cell;
     use std::io;
     use std::time::Duration;
@@ -152,16 +168,85 @@ mod tests {
         boot: BootPolicy,
         command: Command,
     ) -> Result<(), Failure> {
-        let engine = RedroidEngine::new(shell);
-        App::new(shell, &engine, root.path(), boot).run(command)
+        let engine = RedroidEngine::new(shell, root.path());
+        let provision = RedroidProvision::new(shell, root.path());
+        App::new(shell, &engine, &provision, boot).run(command)
     }
 
     fn up_on(port: u16) -> Command {
         Command::Up {
             tier: None,
             image: None,
-            port,
+            port: Some(port),
         }
+    }
+
+    const UP: Command = Command::Up {
+        tier: Some(Tier::Test),
+        image: None,
+        port: None,
+    };
+
+    fn run_on_mac(shell: &FakeShell, command: Command) {
+        let guest = VmShell::new(shell);
+        let engine = VmEngine::new(shell, &guest);
+        let provision = VmProvision::new(shell, &guest);
+        App::new(shell, &engine, &provision, PATIENT)
+            .run(command)
+            .unwrap();
+    }
+
+    #[test]
+    fn up_on_the_mac_trims_unused_apps_after_boot() {
+        let shell = FakeMac::new(State::Absent).shell();
+
+        run_on_mac(&shell, UP);
+
+        let calls = shell.calls();
+        let position = |needle: &str| calls.iter().position(|call| call.contains(needle));
+        let booted = position("getprop sys.boot_completed").unwrap();
+        let trim = position(
+            "adb -s 127.0.0.1:5599 shell [ -f /data/local/tmp/featherdroid-trim-1 ] || { for p in com.android.bluetooth ",
+        )
+        .unwrap();
+        assert!(booted < trim);
+        assert!(calls[trim].ends_with(
+            " com.android.mtp; do pm disable-user --user 0 $p >/dev/null 2>&1; done; \
+             touch /data/local/tmp/featherdroid-trim-1; }"
+        ));
+    }
+
+    #[test]
+    fn up_twice_on_the_mac_creates_one_vm_and_one_container() {
+        let shell = FakeMac::new(State::Absent).shell();
+
+        run_on_mac(&shell, UP);
+        run_on_mac(&shell, UP);
+
+        assert_eq!(shell.calls_starting_with("limactl start").len(), 1);
+        assert_eq!(
+            shell
+                .calls_starting_with("limactl shell --workdir / featherdroid sudo docker run")
+                .len(),
+            1
+        );
+    }
+
+    #[test]
+    fn down_on_the_mac_disconnects_adb_and_releases_the_vm() {
+        let mac = FakeMac::new(State::Absent);
+        let shell = mac.shell();
+
+        run_on_mac(&shell, UP);
+        run_on_mac(&shell, Command::Down);
+        run_on_mac(&shell, Command::Down);
+
+        assert_eq!(
+            shell.calls_starting_with("adb disconnect"),
+            ["adb disconnect 127.0.0.1:5599"]
+        );
+        assert_eq!(shell.calls_starting_with("limactl stop").len(), 1);
+        assert_eq!(mac.state(), State::Stopped);
     }
 
     #[test]
@@ -173,7 +258,11 @@ mod tests {
 
         assert_eq!(docker.status(), Status::Running);
         assert_eq!(
-            shell.calls_starting_with("adb -s 127.0.0.1:5599 shell settings"),
+            shell
+                .calls_starting_with("adb -s 127.0.0.1:5599 shell")
+                .into_iter()
+                .filter(|call| !call.contains("getprop"))
+                .collect::<Vec<_>>(),
             [
                 "adb -s 127.0.0.1:5599 shell settings put global window_animation_scale 0",
                 "adb -s 127.0.0.1:5599 shell settings put global transition_animation_scale 0",

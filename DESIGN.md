@@ -11,16 +11,27 @@ A manager written in Rust on top of [redroid](https://github.com/remote-android/
 | Cuttlefish on crosvm | Yes | Heaviest, aimed at CI | Linux |
 | Own VMM on rust-vmm | Yes | Months of work for GPU, display and input | Linux |
 
-redroid is a container, not a virtual machine. Windows and macOS need another `Engine`.
+redroid is a container, not a virtual machine. macOS has no Linux kernel to share, so featherdroid runs the container inside a small Lima VM. The Android Emulator was tried first and used 2.4 GB against 0.8 GB. It gives an API 31 guest at least 2 GB unless forced with `-qemu -m`, and forced down to 768 MiB it still used 1.4 GB. Windows needs another `Engine`.
 
 ## Shape
 
-- `main` parses the arguments into a `Command` enum.
-- `Host` is the probed data: RAM, core count, GPU driver, binder, ashmem.
+- `main` is the only place that looks at the operating system. It picks an `Engine` and a `Provision`.
+- `Engine` is the life of one Android instance: start, stop, status, ADB serial, boot diagnostics, boot commands and platform wording.
+- `Provision` is the machine around it: host facts, `doctor` checks and `setup`.
+- `redroid/` holds the container engine, the kernel probes (GPU, binder, ashmem) and the binder setup.
+- `vm/` holds the macOS engine: the Lima VM, a `Shell` that runs commands inside it, and the list of apps to disable. It reuses the redroid engine unchanged.
+- `Host` is the shared probed data: RAM and core count.
 - `Tier` (`Test`, `Lite`, `Standard`, `Full`) each has a `Profile` in a table. The default tier is derived purely from `Host`; `Test` is only chosen by name.
-- The `Engine` trait (start, stop, status, ADB serial, logs). The first implementation is `RedroidEngine`.
-- `Device` talks to Android over adb: wait for boot, turn off animations, install APKs, open the screen.
-- The `Shell` trait wraps process execution so tests do not need Docker.
+- `Device` talks to Android over adb.
+- The `Shell` trait wraps process execution so tests do not need Docker or a VM.
+
+## Keeping the VM small
+
+- 768 MiB and 1 CPU for the `test` tier. At 640 MiB the app did not stay up.
+- 1 GiB of zstd zram swap with `vm.swappiness=100`.
+- `DefaultTasksMax=infinity`. systemd caps a container at 15% of the kernel thread limit, which is 722 threads in a 768 MiB VM, and Android crash-looped on it.
+- Unused system apps are disabled once per data volume.
+- Tried and dropped: `ro.config.low_ram=true` (16 low-memory kills against 0 to 2), disabling SystemUI (boot went from about 3 s to 32 s).
 
 ## Commands
 
@@ -30,4 +41,5 @@ redroid is a container, not a virtual machine. Windows and macOS need another `E
 
 - No dependencies beyond std.
 - The ADB port binds to `127.0.0.1` only, because the container runs with `--privileged` and ADB gives root access.
-- Android data lives in the `featherdroid-data` Docker volume. `down` does not delete it.
+- Android data lives in the `featherdroid-data` Docker volume, which on macOS is on the VM disk. `down` does not delete it.
+- The macOS VM shares no host folder.
