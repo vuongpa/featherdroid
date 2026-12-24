@@ -16,6 +16,11 @@ impl AndroidSdk {
             candidates.last()
         };
         let root = configured
+            .iter()
+            .chain(candidates)
+            .find(|path| AndroidSdk::sdkmanager_in(path).is_file())
+            .cloned()
+            .or(configured)
             .or_else(|| candidates.iter().find(|path| path.is_dir()).cloned())
             .or_else(|| fallback.cloned())
             .unwrap_or_default();
@@ -36,7 +41,11 @@ impl AndroidSdk {
     }
 
     pub fn sdkmanager(&self) -> PathBuf {
-        self.root.join("cmdline-tools/latest/bin/sdkmanager")
+        AndroidSdk::sdkmanager_in(&self.root)
+    }
+
+    fn sdkmanager_in(root: &Path) -> PathBuf {
+        root.join("cmdline-tools/latest/bin/sdkmanager")
     }
 
     pub fn avdmanager(&self) -> PathBuf {
@@ -77,6 +86,17 @@ mod tests {
         let sdk = AndroidSdk::locate(true, Some("/custom".into()), &candidates(&root));
 
         assert_eq!(sdk.root(), Path::new("/custom"));
+    }
+
+    #[test]
+    fn a_root_without_command_line_tools_gives_way_to_one_that_has_them() {
+        let root = FakeRoot::new();
+        root.file("studio/marker", "");
+        root.file("brew/cmdline-tools/latest/bin/sdkmanager", "");
+
+        let sdk = AndroidSdk::locate(true, Some(root.path().join("studio")), &candidates(&root));
+
+        assert_eq!(sdk.root(), root.path().join("brew"));
     }
 
     #[test]
