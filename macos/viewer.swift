@@ -230,15 +230,6 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbar
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    func applicationDidResignActive(_ notification: Notification) {
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-            if NSWorkspace.shared.frontmostApplication?.localizedName?.hasPrefix("qemu-system") == true
-            {
-                NSApp.activate(ignoringOtherApps: true)
-            }
-        }
-    }
-
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
         true
     }

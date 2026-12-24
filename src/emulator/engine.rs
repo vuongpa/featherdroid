@@ -17,6 +17,7 @@ const SERIAL: &str = "emulator-5580";
 const CONSOLE_PORT: &str = "5580";
 const IDENTITY: &[[&str; 2]] = &[["-avd", AVD_NAME], ["-port", CONSOLE_PORT]];
 const SHARE_SCREEN: &str = "-share-vid";
+const STAY_IN_BACKGROUND: &str = "QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1";
 pub const SHARED_SCREEN: &str = "videmulator5580";
 pub const CONSOLE_ADDRESS: SocketAddr = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 5580);
 const NOT_RUNNING: &str = "Android is not running. Start it with: featherdroid up --game";
@@ -93,6 +94,9 @@ impl<'a> EmulatorEngine<'a> {
             "auto"
         };
         let mut args: Vec<&str> = environment.iter().map(String::as_str).collect();
+        if self.viewer.is_some() && self.installation.mac {
+            args.push(STAY_IN_BACKGROUND);
+        }
         args.extend([
             emulator.as_str(),
             "-avd",
@@ -271,6 +275,11 @@ mod tests {
         assert!(discard.is_some() && discard < launch, "{calls:?}");
         assert!(
             shell.calls_starting_with("spawn ")[0].ends_with(" -qt-hide-window -share-vid"),
+            "{calls:?}"
+        );
+        assert!(
+            shell.calls_starting_with("spawn ")[0]
+                .contains(" QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM=1 "),
             "{calls:?}"
         );
     }

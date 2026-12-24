@@ -59,6 +59,7 @@ redroid is a container, not a virtual machine. macOS has no Linux kernel to shar
 The app shows Android in its own window. Without `featherdroid-viewer` next to the program, as with the command line install, the emulator keeps its own window.
 
 - The emulator runs hidden (`-qt-hide-window` on macOS, so graphics work as with its window) with `-share-vid`, which puts every frame in the POSIX shared memory `videmulator5580`: width, height, frame rate, frame counter and timestamp in 24 bytes, then BGRA pixels.
+- On macOS the hidden emulator would still take keyboard focus from the window, and Command-Q would then quit the emulator instead of the app. `QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM` keeps it in the background.
 - `macos/viewer.swift` only draws that memory and prints one line for each input event. All decisions are in Rust.
 - Touches, text and Enter go to the emulator console, which answers in under a millisecond. Its `event send` does not reach the guest, so the other keys use `adb shell input keyevent`.
 - The console treats a backslash as an escape and refuses a lone space, so both are escaped. It drops characters outside ASCII.
