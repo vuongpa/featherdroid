@@ -25,7 +25,6 @@ Mỗi dòng bắt đầu bằng `[ok]`, `[error]` hoặc `[missing]`. Dòng nào
 [ok]      adb: Android Debug Bridge version 1.0.41
 [missing] scrcpy: not installed
           Fix: sudo apt install scrcpy
-[ok]      machine: RAM 61885 MB, 36 cores, GPU nouveau -> tier full, graphics guest
 This machine is not ready. Fix the [error] items above.
 ```
 
