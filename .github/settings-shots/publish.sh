@@ -6,4 +6,4 @@ git -C "$checkout" init -q
 cp -R out/. "$checkout/"
 git -C "$checkout" add -A
 git -C "$checkout" -c user.name=ci -c user.email=ci@users.noreply.github.com commit -qm shots
-git -C "$checkout" push -q -f "$remote" HEAD:refs/heads/settings-shots
+git -C "$checkout" push -q "$remote" "HEAD:refs/heads/settings-shots-$GITHUB_RUN_NUMBER"
