@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="../index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.4.0</small></a>
+<a class="brand" href="../index.html"><img src="../logo.svg" width="30" height="30" alt="">featherdroid <small>0.5.0</small></a>
 <a href="../vi/docs/macos.html" lang="vi" hreflang="vi">Tiếng Việt</a>
 </header>
 <nav><a href="../index.html">Home</a><a href="../download.html">Download</a><a href="getting-started.html" aria-current="page">Documentation</a><a href="https://github.com/vuongpa/featherdroid">Source</a></nav>
@@ -159,7 +159,7 @@ featherdroid down
 limactl delete featherdroid
 </code></pre>
 <h2 id="playing-a-landscape-game">Playing a landscape game</h2>
-<p>Featherdroid.app runs the Android Emulator instead of redroid. It has Google Play and hardware graphics, on a 640x360 screen capped at 30 fps. It has no sound. You need a Mac with Apple Silicon and macOS 12 or later. You do not need Java, Homebrew, or a terminal.</p>
+<p>Featherdroid.app runs the Android Emulator instead of redroid. It has Google Play and hardware graphics. The screen is 640x360 at 30 fps unless you change it in <a href="#settings">Settings</a>. It has no sound. You need a Mac with Apple Silicon and macOS 12 or later. You do not need Java, Homebrew, or a terminal.</p>
 <blockquote>
 <p><strong>Check the rules of your game first.</strong> A game may refuse to run on an emulator, or restrict or penalise accounts that play on one. featherdroid does not hide the emulator and does not spoof the device.</p>
 </blockquote>
@@ -223,11 +223,50 @@ limactl delete featherdroid
 <td>Type and paste</td>
 <td>The keyboard, and Command-V</td>
 </tr>
+<tr>
+<td>Change the settings</td>
+<td>The gear button, or Command-Comma</td>
+</tr>
 </tbody>
 </table></div>
 <p>In full screen, move the pointer to the top of the screen to reach the buttons. macOS may ask you to let Featherdroid use the Desktop folder the first time you save a screenshot.</p>
 <p>The keyboard sends only unaccented Latin letters, digits and punctuation. For other characters, click the keys of Android's on-screen keyboard.</p>
 <p>If you made an app with <code>featherdroid app</code> in version 0.2, delete <code>~/<wbr>Applications/<wbr>Featherdroid.app</code>. The download replaces that command.</p>
+<h3 id="settings">Settings</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Setting</th>
+<th>Choices</th>
+<th>Default</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Mouse cursor over the game</td>
+<td>White Hand, Open Hand, Arrow, Crosshair, Touch Dot</td>
+<td>White Hand</td>
+</tr>
+<tr>
+<td>Resolution</td>
+<td>640x360, 960x540, 1280x720, 1600x900, 1920x1080</td>
+<td>640x360</td>
+</tr>
+<tr>
+<td>Frame rate</td>
+<td>30 fps, 60 fps</td>
+<td>30 fps</td>
+</tr>
+<tr>
+<td>Graphics</td>
+<td>GPU, Software</td>
+<td>GPU</td>
+</tr>
+</tbody>
+</table></div>
+<p>The cursor changes at once. The other three apply when you click <strong>Apply and Restart</strong>: Android shuts down and starts again, and your apps and Google login stay. A higher resolution is sharper and 60 fps is smoother, and both make your Mac work harder. Text and buttons keep their size at every resolution.</p>
+<p><strong>Android is using</strong> names what Android draws with. With <strong>GPU</strong> it should name the graphics chip of your Mac. If it says SwiftShader, the processor is drawing.</p>
+<p>If Android does not finish starting with changed settings, featherdroid puts the three back to their defaults and says so. Open it again. You can also open the settings and change them while Android is still starting. They are saved in <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>settings</code>.</p>
 <h3 id="more-memory">More memory</h3>
 <p>The app gives Android 2048 MB. If a game closes on its own or does not load, quit Featherdroid and start it with more memory from a terminal. The setting lasts until you quit:</p>
 <pre><code class="language-bash">/Applications/Featherdroid.app/Contents/MacOS/featherdroid launch --memory 3072
@@ -238,9 +277,11 @@ limactl delete featherdroid
 featherdroid up --game
 featherdroid down --game
 </code></pre>
+<p><code>up <span class="flag">--game</span></code> also uses the saved resolution, frame rate and graphics. On Linux, <strong>GPU</strong> lets the emulator choose.</p>
 <p>On Linux x86_64, with software rendering and no window, a cold start took 40 s and the emulator used 3.1 GB of memory.</p>
 <h3 id="what-has-been-tried">What has been tried</h3>
 <p><code>up <span class="flag">--game</span></code> has run a game on a Mac with Apple Silicon, with an SDK from Homebrew, and the app has set itself up and booted Android on one.</p>
+<p>The settings window and the five cursors were driven on an Intel Mac, with a test picture in place of Android. Changing the resolution, frame rate and graphics of an existing virtual device was checked on Linux x86_64 with an Android 16 image. The settings have not been tried on Apple Silicon.</p>
 <p>The game window has not been tried on Apple Silicon yet. It was driven on an Intel Mac with software graphics: Android booted in it, and clicking, scrolling, typing, the title bar buttons, screenshots, full screen, closing and reopening worked. Pasting long text was checked against a real emulator on Linux x86_64.</p>
 <p><code>up <span class="flag">--game</span></code> turns off animations and disables what a game does not use, among them YouTube, Maps, Photos, Gmail, Meet, Android Auto, Bluetooth, printing and speech. Play Store, Play services, Chrome, the keyboard and the launcher stay.</p>
 <h3 id="remove-the-app">Remove the app</h3>

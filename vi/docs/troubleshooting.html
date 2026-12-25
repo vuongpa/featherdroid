@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.4.0</small></a>
+<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.5.0</small></a>
 <a href="../../docs/troubleshooting.html" lang="en" hreflang="en">English</a>
 </header>
 <nav><a href="../index.html">Trang chủ</a><a href="../download.html">Tải về</a><a href="getting-started.html" aria-current="page">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
@@ -56,6 +56,11 @@ featherdroid up --tier lite
 <h2 id="macos-featherdroidapp-không-mở-được">macOS: Featherdroid.app không mở được</h2>
 <p>macOS chặn lần mở đầu của bản tải về. Xem <a href="macos.html#lần-đầu-macos-sẽ-chặn">lần đầu macOS sẽ chặn</a>.</p>
 <p>Nếu app mở được rồi mới lỗi thì hộp thoại cho biết lý do. Toàn bộ log ở <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>launcher.log</code>, log riêng của emulator ở <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>emulator.log</code>.</p>
+<h2 id="đổi-cài-đặt-xong-thì-game-không-chạy-hoặc-hiển-thị-sai">Đổi cài đặt xong thì game không chạy hoặc hiển thị sai</h2>
+<p>Mở cài đặt bằng Command-dấu phẩy, bấm <strong>Restore Defaults</strong> rồi <strong>Apply and Restart</strong>. Nếu cửa sổ không mở được thì xoá file cài đặt rồi mở lại Featherdroid:</p>
+<pre><code class="language-bash">rm ~/.local/share/featherdroid/settings
+</code></pre>
+<p>Ứng dụng và tài khoản Google vẫn còn.</p>
 <h2 id="tải-game-bị-đứt-hoặc-lỗi">Tải game bị đứt hoặc lỗi</h2>
 <p>Chạy lại <code>featherdroid setup <span class="flag">--game</span></code>, hoặc mở lại Featherdroid.app. Nó tải tiếp từ chỗ dừng. File không khớp checksum của Google sẽ bị xoá và lần sau tải lại. Kiểm tra xem đĩa còn trống không.</p>
 <h2 id="chưa-cài-scrcpy">Chưa cài scrcpy</h2>

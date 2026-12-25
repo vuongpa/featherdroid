@@ -11,7 +11,7 @@
 <body>
 <div class="window">
 <header>
-<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.4.0</small></a>
+<a class="brand" href="../index.html"><img src="../../logo.svg" width="30" height="30" alt="">featherdroid <small>0.5.0</small></a>
 <a href="../../docs/macos.html" lang="en" hreflang="en">English</a>
 </header>
 <nav><a href="../index.html">Trang chủ</a><a href="../download.html">Tải về</a><a href="getting-started.html" aria-current="page">Tài liệu</a><a href="https://github.com/vuongpa/featherdroid">Mã nguồn</a></nav>
@@ -159,7 +159,7 @@ featherdroid down
 limactl delete featherdroid
 </code></pre>
 <h2 id="chơi-game-màn-hình-ngang">Chơi game màn hình ngang</h2>
-<p>Featherdroid.app dùng Android Emulator thay cho redroid. Bản này có Google Play và đồ hoạ phần cứng, màn hình 640x360, tối đa 30 khung hình mỗi giây, không có tiếng. Cần máy Mac chip Apple chạy macOS 12 trở lên. Không cần Java, Homebrew hay terminal.</p>
+<p>Featherdroid.app dùng Android Emulator thay cho redroid. Bản này có Google Play và đồ hoạ phần cứng. Màn hình 640x360, 30 khung hình mỗi giây, trừ khi bạn đổi trong <a href="#cài-đặt-trong-cửa-sổ-game">Cài đặt</a>. Không có tiếng. Cần máy Mac chip Apple chạy macOS 12 trở lên. Không cần Java, Homebrew hay terminal.</p>
 <blockquote>
 <p><strong>Đọc luật của game trước.</strong> Có game không chạy trên emulator, có game hạn chế hoặc phạt tài khoản chơi trên emulator. featherdroid không giấu việc đang dùng emulator và không giả thiết bị.</p>
 </blockquote>
@@ -223,11 +223,50 @@ limactl delete featherdroid
 <td>Gõ và dán</td>
 <td>Bàn phím, và Command-V</td>
 </tr>
+<tr>
+<td>Mở cài đặt</td>
+<td>Nút bánh răng, hoặc Command-dấu phẩy</td>
+</tr>
 </tbody>
 </table></div>
 <p>Khi toàn màn hình, đưa con trỏ lên mép trên để hiện các nút. Lần đầu lưu ảnh, macOS có thể hỏi bạn có cho Featherdroid dùng thư mục Desktop không.</p>
 <p>Bàn phím máy chỉ gửi được chữ Latin không dấu, số và dấu câu. Ký tự khác thì bấm trên bàn phím ảo của Android.</p>
 <p>Nếu bạn từng tạo app bằng <code>featherdroid app</code> ở bản 0.2, hãy xoá <code>~/<wbr>Applications/<wbr>Featherdroid.app</code>. Bản tải về thay cho lệnh đó.</p>
+<h3 id="cài-đặt-trong-cửa-sổ-game">Cài đặt trong cửa sổ game</h3>
+<div class="scroll"><table>
+<thead>
+<tr>
+<th>Cài đặt</th>
+<th>Lựa chọn</th>
+<th>Mặc định</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Con trỏ chuột trên màn hình game</td>
+<td>White Hand (bàn tay trắng), Open Hand (bàn tay xoè), Arrow (mũi tên), Crosshair (chữ thập), Touch Dot (chấm chạm)</td>
+<td>White Hand</td>
+</tr>
+<tr>
+<td>Độ phân giải (Resolution)</td>
+<td>640x360, 960x540, 1280x720, 1600x900, 1920x1080</td>
+<td>640x360</td>
+</tr>
+<tr>
+<td>Số khung hình (Frame rate)</td>
+<td>30 fps, 60 fps</td>
+<td>30 fps</td>
+</tr>
+<tr>
+<td>Đồ hoạ (Graphics)</td>
+<td>GPU, Software</td>
+<td>GPU</td>
+</tr>
+</tbody>
+</table></div>
+<p>Con trỏ đổi ngay. Ba mục còn lại có hiệu lực khi bấm <strong>Apply and Restart</strong>: Android tắt rồi bật lại, ứng dụng và tài khoản Google vẫn còn. Độ phân giải cao thì nét hơn, 60 fps thì mượt hơn, và cả hai đều làm máy phải làm việc nhiều hơn. Chữ và nút giữ nguyên cỡ ở mọi độ phân giải.</p>
+<p>Dòng <strong>Android is using</strong> cho biết Android đang vẽ bằng gì. Chọn <strong>GPU</strong> thì nó phải ghi tên chip đồ hoạ của máy Mac. Nếu ghi SwiftShader tức là CPU đang vẽ.</p>
+<p>Nếu đổi cài đặt xong mà Android không khởi động nổi, featherdroid đưa ba mục đó về mặc định và báo cho bạn. Mở lại là được. Lúc Android còn đang khởi động bạn cũng mở cài đặt và đổi được. Cài đặt lưu ở <code>~/<wbr>.local/<wbr>share/<wbr>featherdroid/<wbr>settings</code>.</p>
 <h3 id="thêm-ram">Thêm RAM</h3>
 <p>App cho Android 2048 MB. Game tự thoát hoặc không tải được thì thoát Featherdroid rồi mở lại từ terminal với nhiều RAM hơn. Thiết lập này giữ đến khi bạn thoát:</p>
 <pre><code class="language-bash">/Applications/Featherdroid.app/Contents/MacOS/featherdroid launch --memory 3072
@@ -238,9 +277,11 @@ limactl delete featherdroid
 featherdroid up --game
 featherdroid down --game
 </code></pre>
+<p><code>up <span class="flag">--game</span></code> cũng dùng độ phân giải, số khung hình và đồ hoạ đã lưu. Trên Linux, <strong>GPU</strong> nghĩa là để emulator tự chọn.</p>
 <p>Trên Linux x86_64, vẽ bằng CPU và không mở cửa sổ, bật từ đầu mất 40 giây và emulator dùng 3,1 GB RAM.</p>
 <h3 id="đã-thử-tới-đâu">Đã thử tới đâu</h3>
 <p><code>up <span class="flag">--game</span></code> đã chạy được game trên máy Mac chip Apple, với SDK cài bằng Homebrew, và app đã tự cài đặt rồi khởi động được Android trên máy đó.</p>
+<p>Cửa sổ cài đặt và năm kiểu con trỏ đã được chạy thử trên một máy Mac Intel, dùng ảnh thử thay cho Android. Việc đổi độ phân giải, số khung hình và đồ hoạ trên một máy ảo có sẵn được kiểm trên Linux x86_64 với image Android 16. Phần cài đặt chưa được thử trên chip Apple.</p>
 <p>Cửa sổ game chưa được thử trên chip Apple. Nó đã được chạy thử trên một máy Mac Intel vẽ đồ hoạ bằng CPU: Android khởi động trong cửa sổ, bấm chuột, cuộn, gõ phím, các nút trên thanh tiêu đề, chụp màn hình, toàn màn hình, đóng và mở lại đều chạy. Phần dán đoạn chữ dài được kiểm trên emulator thật ở Linux x86_64.</p>
 <p><code>up <span class="flag">--game</span></code> tắt hiệu ứng chuyển động và tắt những thứ game không cần, trong đó có YouTube, Maps, Photos, Gmail, Meet, Android Auto, Bluetooth, in ấn và giọng đọc. Play Store, Play services, Chrome, bàn phím và màn hình chính vẫn giữ.</p>
 <h3 id="gỡ-app">Gỡ app</h3>
