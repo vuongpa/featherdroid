@@ -148,7 +148,7 @@ Nếu bạn từng tạo app bằng `featherdroid app` ở bản 0.2, hãy xoá 
 
 | Cài đặt | Lựa chọn | Mặc định |
 | --- | --- | --- |
-| Con trỏ chuột trên màn hình game | White Hand (bàn tay trắng), Open Hand (bàn tay xoè), Arrow (mũi tên), Crosshair (chữ thập), Touch Dot (chấm chạm) | White Hand |
+| Con trỏ chuột trên màn hình game | White Glove (găng tay trắng), Cat Paw (chân mèo), Hero Sword (kiếm), Magic Wand (đũa phép), Candy Arrow (mũi tên kẹo) | White Glove |
 | Độ phân giải (Resolution) | 640x360, 960x540, 1280x720, 1600x900, 1920x1080 | 640x360 |
 | Số khung hình (Frame rate) | 30 fps, 60 fps | 30 fps |
 | Đồ hoạ (Graphics) | GPU, Software | GPU |
@@ -185,7 +185,7 @@ Trên Linux x86_64, vẽ bằng CPU và không mở cửa sổ, bật từ đầ
 
 `up --game` đã chạy được game trên máy Mac chip Apple, với SDK cài bằng Homebrew, và app đã tự cài đặt rồi khởi động được Android trên máy đó.
 
-Cửa sổ cài đặt và năm kiểu con trỏ đã được chạy thử trên một máy Mac Intel, dùng ảnh thử thay cho Android. Việc đổi độ phân giải, số khung hình và đồ hoạ trên một máy ảo có sẵn được kiểm trên Linux x86_64 với image Android 16. Phần cài đặt chưa được thử trên chip Apple.
+Cửa sổ cài đặt đã được chạy thử trên một máy Mac Intel, dùng ảnh thử thay cho Android. Việc đổi độ phân giải, số khung hình và đồ hoạ trên một máy ảo có sẵn được kiểm trên Linux x86_64 với image Android 16. Phần cài đặt chưa được thử trên chip Apple.
 
 Cửa sổ game chưa được thử trên chip Apple. Nó đã được chạy thử trên một máy Mac Intel vẽ đồ hoạ bằng CPU: Android khởi động trong cửa sổ, bấm chuột, cuộn, gõ phím, các nút trên thanh tiêu đề, chụp màn hình, toàn màn hình, đóng và mở lại đều chạy. Phần dán đoạn chữ dài được kiểm trên emulator thật ở Linux x86_64.
 

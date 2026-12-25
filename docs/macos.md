@@ -148,7 +148,7 @@ If you made an app with `featherdroid app` in version 0.2, delete `~/Application
 
 | Setting | Choices | Default |
 | --- | --- | --- |
-| Mouse cursor over the game | White Hand, Open Hand, Arrow, Crosshair, Touch Dot | White Hand |
+| Mouse cursor over the game | White Glove, Cat Paw, Hero Sword, Magic Wand, Candy Arrow | White Glove |
 | Resolution | 640x360, 960x540, 1280x720, 1600x900, 1920x1080 | 640x360 |
 | Frame rate | 30 fps, 60 fps | 30 fps |
 | Graphics | GPU, Software | GPU |
@@ -185,7 +185,7 @@ On Linux x86_64, with software rendering and no window, a cold start took 40 s a
 
 `up --game` has run a game on a Mac with Apple Silicon, with an SDK from Homebrew, and the app has set itself up and booted Android on one.
 
-The settings window and the five cursors were driven on an Intel Mac, with a test picture in place of Android. Changing the resolution, frame rate and graphics of an existing virtual device was checked on Linux x86_64 with an Android 16 image. The settings have not been tried on Apple Silicon.
+The settings window was driven on an Intel Mac, with a test picture in place of Android. Changing the resolution, frame rate and graphics of an existing virtual device was checked on Linux x86_64 with an Android 16 image. The settings have not been tried on Apple Silicon.
 
 The game window has not been tried on Apple Silicon yet. It was driven on an Intel Mac with software graphics: Android booted in it, and clicking, scrolling, typing, the title bar buttons, screenshots, full screen, closing and reopening worked. Pasting long text was checked against a real emulator on Linux x86_64.
 

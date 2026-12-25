@@ -77,6 +77,8 @@ build_macos() {
 	version=$(sed -n 's/^version = "\(.*\)"$/\1/p' Cargo.toml)
 	sed "s/@VERSION@/$version/" assets/Info.plist >"$contents/Info.plist"
 	install -m644 assets/featherdroid.icns "$contents/Resources/featherdroid.icns"
+	mkdir -p "$contents/Resources/cursors"
+	install -m644 assets/cursors/*.png "$contents/Resources/cursors/"
 	install -m644 LICENSE "$contents/Resources/LICENSE"
 	sign "$work/app/Featherdroid.app"
 	rm -f "dist/$application"

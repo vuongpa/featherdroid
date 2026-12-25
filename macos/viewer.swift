@@ -45,89 +45,49 @@ func typed(_ text: String) {
     }
 }
 
-func drawnCursor(side: CGFloat, draw: @escaping () -> Void) -> NSCursor {
-    let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
-        draw()
-        return true
-    }
-    return NSCursor(image: image, hotSpot: NSPoint(x: side / 2, y: side / 2))
-}
-
-func shrunk(_ cursor: NSCursor, to scale: CGFloat) -> NSCursor {
-    let source = cursor.image
-    let size = NSSize(width: source.size.width * scale, height: source.size.height * scale)
-    let image = NSImage(size: size, flipped: false) { area in
-        source.draw(in: area)
-        return true
-    }
-    let spot = NSPoint(x: cursor.hotSpot.x * scale, y: cursor.hotSpot.y * scale)
-    return NSCursor(image: image, hotSpot: spot)
-}
-
-func crosshairCursor(_ color: NSColor) -> NSCursor {
-    drawnCursor(side: 28) {
-        let lines = NSBezierPath()
-        for (x, y) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
-            lines.move(to: NSPoint(x: 14 + 4 * x, y: 14 + 4 * y))
-            lines.line(to: NSPoint(x: 14 + 11 * x, y: 14 + 11 * y))
-        }
-        lines.appendOval(in: NSRect(x: 13.5, y: 13.5, width: 1, height: 1))
-        lines.lineCapStyle = .round
-        lines.lineWidth = 4
-        NSColor.black.setStroke()
-        lines.stroke()
-        lines.lineWidth = 2
-        color.setStroke()
-        lines.stroke()
-    }
-}
-
-func dotCursor(radius: CGFloat, fill: NSColor) -> NSCursor {
-    drawnCursor(side: 32) {
-        let circle = NSBezierPath(
-            ovalIn: NSRect(x: 16 - radius, y: 16 - radius, width: 2 * radius, height: 2 * radius))
-        fill.setFill()
-        circle.fill()
-        circle.lineWidth = 4
-        NSColor(white: 0, alpha: 0.85).setStroke()
-        circle.stroke()
-        circle.lineWidth = 1.5
-        NSColor.white.setStroke()
-        circle.stroke()
-    }
+func pictureCursor(_ name: String, hotSpot: NSPoint) -> NSCursor {
+    guard
+        let file = Bundle.main.url(forResource: name, withExtension: "png", subdirectory: "cursors"),
+        let image = NSImage(contentsOf: file)
+    else { return .pointingHand }
+    image.size = NSSize(width: 48, height: 48)
+    return NSCursor(image: image, hotSpot: hotSpot)
 }
 
 enum CursorStyle: String, CaseIterable {
-    case hand, openHand, arrow, crosshair, dot
+    case glove, paw, sword, wand, arrow
 
     static let key = "cursor"
 
     static var remembered: CursorStyle {
-        CursorStyle(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .hand
+        CursorStyle(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .glove
     }
 
     var title: String {
         switch self {
-        case .hand: return "White Hand"
-        case .openHand: return "Open Hand"
-        case .arrow: return "Arrow"
-        case .crosshair: return "Crosshair"
-        case .dot: return "Touch Dot"
+        case .glove: return "White Glove"
+        case .paw: return "Cat Paw"
+        case .sword: return "Hero Sword"
+        case .wand: return "Magic Wand"
+        case .arrow: return "Candy Arrow"
+        }
+    }
+
+    private var hotSpots: (idle: NSPoint, pressed: NSPoint) {
+        switch self {
+        case .glove: return (NSPoint(x: 12, y: 10), NSPoint(x: 13, y: 14))
+        case .paw: return (NSPoint(x: 15, y: 10), NSPoint(x: 16, y: 13))
+        case .sword: return (NSPoint(x: 10, y: 10), NSPoint(x: 10, y: 10))
+        case .wand: return (NSPoint(x: 18, y: 16), NSPoint(x: 18, y: 16))
+        case .arrow: return (NSPoint(x: 9, y: 7), NSPoint(x: 9, y: 7))
         }
     }
 
     var cursors: (idle: NSCursor, pressed: NSCursor) {
-        switch self {
-        case .hand: return (.pointingHand, shrunk(.pointingHand, to: 0.8))
-        case .openHand: return (.openHand, .closedHand)
-        case .arrow: return (.arrow, .arrow)
-        case .crosshair:
-            return (crosshairCursor(.white), crosshairCursor(.systemYellow))
-        case .dot:
-            return (
-                dotCursor(radius: 11, fill: NSColor(white: 1, alpha: 0.35)),
-                dotCursor(radius: 8, fill: NSColor.systemYellow.withAlphaComponent(0.9)))
-        }
+        (
+            pictureCursor("\(rawValue)-idle", hotSpot: hotSpots.idle),
+            pictureCursor("\(rawValue)-pressed", hotSpot: hotSpots.pressed)
+        )
     }
 }
 
@@ -364,7 +324,7 @@ final class SettingsPanel: NSObject {
         for style in CursorStyle.allCases {
             cursor.addItem(withTitle: style.title)
             if let icon = style.cursors.idle.image.copy() as? NSImage {
-                let fit = 18 / max(icon.size.width, icon.size.height)
+                let fit = 22 / max(icon.size.width, icon.size.height)
                 icon.size = NSSize(width: icon.size.width * fit, height: icon.size.height * fit)
                 cursor.lastItem?.image = icon
             }
