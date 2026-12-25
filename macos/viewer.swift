@@ -82,14 +82,14 @@ func crosshairCursor(_ color: NSColor) -> NSCursor {
     }
 }
 
-func dotCursor(radius: CGFloat, fill: CGFloat) -> NSCursor {
+func dotCursor(radius: CGFloat, fill: NSColor) -> NSCursor {
     drawnCursor(side: 32) {
         let circle = NSBezierPath(
             ovalIn: NSRect(x: 16 - radius, y: 16 - radius, width: 2 * radius, height: 2 * radius))
-        NSColor(white: 1, alpha: fill).setFill()
+        fill.setFill()
         circle.fill()
-        circle.lineWidth = 3.5
-        NSColor(white: 0, alpha: 0.6).setStroke()
+        circle.lineWidth = 4
+        NSColor(white: 0, alpha: 0.85).setStroke()
         circle.stroke()
         circle.lineWidth = 1.5
         NSColor.white.setStroke()
@@ -123,7 +123,10 @@ enum CursorStyle: String, CaseIterable {
         case .arrow: return (.arrow, .arrow)
         case .crosshair:
             return (crosshairCursor(.white), crosshairCursor(.systemYellow))
-        case .dot: return (dotCursor(radius: 11, fill: 0.3), dotCursor(radius: 8, fill: 0.9))
+        case .dot:
+            return (
+                dotCursor(radius: 11, fill: NSColor(white: 1, alpha: 0.35)),
+                dotCursor(radius: 8, fill: NSColor.systemYellow.withAlphaComponent(0.9)))
         }
     }
 }
@@ -360,7 +363,11 @@ final class SettingsPanel: NSObject {
 
         for style in CursorStyle.allCases {
             cursor.addItem(withTitle: style.title)
-            cursor.lastItem?.image = style.cursors.idle.image
+            if let icon = style.cursors.idle.image.copy() as? NSImage {
+                let fit = 18 / max(icon.size.width, icon.size.height)
+                icon.size = NSSize(width: icon.size.width * fit, height: icon.size.height * fit)
+                cursor.lastItem?.image = icon
+            }
         }
         cursor.selectItem(at: CursorStyle.allCases.firstIndex(of: .remembered) ?? 0)
         cursor.target = self
