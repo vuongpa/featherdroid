@@ -1,0 +1,31 @@
+name: settings-shots
+
+on:
+  push:
+    branches: [settings]
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and drive the window
+        shell: bash
+        timeout-minutes: 20
+        run: |
+          set -o pipefail
+          mkdir out
+          sh scripts/package.sh viewer 2>&1 | tee out/swiftc.log
+          swiftc -O -target x86_64-apple-macos12 -o "$RUNNER_TEMP/viewer" macos/viewer.swift 2>&1 | tee -a out/swiftc.log
+          swiftc -o "$RUNNER_TEMP/driver" .github/settings-shots/driver.swift 2>&1 | tee -a out/swiftc.log
+          "$RUNNER_TEMP/driver" "$RUNNER_TEMP/viewer" out 2>&1 | tee out/driver.log
+          cargo test 2>&1 | tail -n 20 | tee out/cargo.log
+          for image in out/[0-9]*.png out/*-screen.png; do sips -Z 1600 "$image" >/dev/null; done
+      - if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: sh .github/settings-shots/publish.sh
