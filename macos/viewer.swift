@@ -17,7 +17,7 @@ if guest.count != 2 {
 
 let guestWidth = guest[0]
 let guestHeight = guest[1]
-let layout = NSSize(width: 640, height: 360)
+let gameShape = NSSize(width: 640, height: 360)
 
 struct Choice: Equatable {
     var resolution: String
@@ -304,7 +304,7 @@ final class ScreenView: NSView {
             delta = CGPoint(x: delta.x * scale, y: delta.y * scale)
         } else {
             let notch = { (lines: CGFloat) -> CGFloat in
-                let step = 40 * CGFloat(guestWidth) / layout.width
+                let step = 40 * CGFloat(guestWidth) / gameShape.width
                 return lines == 0 ? 0 : (lines < 0 ? -step : step) * max(abs(lines), 1)
             }
             delta = CGPoint(x: notch(delta.x), y: notch(delta.y))
@@ -559,9 +559,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbar
     }
 
     private func buildWindow() {
-        let visible = NSScreen.main?.visibleFrame.size ?? layout
-        let scale = min(2, 0.8 * visible.width / layout.width, 0.8 * visible.height / layout.height)
-        let size = NSSize(width: layout.width * scale, height: layout.height * scale)
+        let visible = NSScreen.main?.visibleFrame.size ?? gameShape
+        let scale = min(2, 0.8 * visible.width / gameShape.width, 0.8 * visible.height / gameShape.height)
+        let size = NSSize(width: gameShape.width * scale, height: gameShape.height * scale)
         window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -572,8 +572,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbar
         window.backgroundColor = .black
         window.tabbingMode = .disallowed
         window.collectionBehavior = [.fullScreenPrimary]
-        window.contentAspectRatio = layout
-        window.contentMinSize = NSSize(width: layout.width * 0.75, height: layout.height * 0.75)
+        window.contentAspectRatio = gameShape
+        window.contentMinSize = NSSize(width: gameShape.width * 0.75, height: gameShape.height * 0.75)
 
         let toolbar = NSToolbar(identifier: "game")
         toolbar.delegate = self
