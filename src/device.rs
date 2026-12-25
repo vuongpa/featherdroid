@@ -62,6 +62,15 @@ impl<'a> Device<'a> {
         }
     }
 
+    pub fn renderer(&self) -> Result<String, Failure> {
+        let report = self.adb(&["shell", "dumpsys", "SurfaceFlinger"])?;
+        report
+            .lines()
+            .find_map(|line| line.trim().strip_prefix("GLES: "))
+            .map(str::to_string)
+            .ok_or_else(|| Failure("Android did not name its renderer.".into()))
+    }
+
     pub fn press(&self, keycode: u32) -> Result<(), Failure> {
         self.run_shell(&["input", "keyevent", &keycode.to_string()])
     }

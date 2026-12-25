@@ -108,7 +108,8 @@ fn launch_game(
     let icon = executable.as_deref().and_then(bundled_icon);
     let viewer = executable.as_deref().and_then(bundled_viewer);
     let dialogs = NativeDialogs::new(host, installation.state_directory.clone(), icon);
-    let log = installation.state_directory.join(LAUNCHER_LOG);
+    let home_state = installation.state_directory.clone();
+    let log = home_state.join(LAUNCHER_LOG);
     let shell = SdkShell::new(host, &installation.sdk);
     let engine = EmulatorEngine::new(&shell, installation.clone(), EMULATOR_SHUTDOWN);
     let provision = EmulatorProvision::new(&shell, installation, platform, &dialogs);
@@ -119,6 +120,7 @@ fn launch_game(
         });
     };
     let engine = engine.sharing_screen(&viewer);
+    let state_directory = home_state.clone();
     let window = GameWindow {
         shell: &shell,
         engine: &engine,
@@ -126,6 +128,7 @@ fn launch_game(
         boot: BootPolicy::default(),
         watch: WINDOW_WATCH,
         desktop: home.join(DESKTOP),
+        state_directory,
     };
     launch(&provision, &dialogs, &log, || {
         dialogs.close();

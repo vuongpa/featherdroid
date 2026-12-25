@@ -96,14 +96,14 @@ pub fn fail(stderr: &str) -> io::Result<Output> {
 type Respond = Box<dyn Fn(&str) -> io::Result<Output>>;
 
 pub struct FakeShell {
-    calls: RefCell<Vec<String>>,
+    calls: Rc<RefCell<Vec<String>>>,
     respond: Respond,
 }
 
 impl FakeShell {
     pub fn new(respond: impl Fn(&str) -> io::Result<Output> + 'static) -> FakeShell {
         FakeShell {
-            calls: RefCell::default(),
+            calls: Rc::default(),
             respond: Box::new(respond),
         }
     }
@@ -145,13 +145,15 @@ impl Shell for FakeShell {
         Ok(Box::new(FakeConversation {
             lines: output.stdout.lines().map(String::from).collect(),
             success: output.success,
+            said: self.calls.clone(),
         }))
     }
 }
 
 pub struct FakeConversation {
-    pub lines: VecDeque<String>,
-    pub success: bool,
+    lines: VecDeque<String>,
+    success: bool,
+    said: Rc<RefCell<Vec<String>>>,
 }
 
 impl Conversation for FakeConversation {
@@ -161,6 +163,10 @@ impl Conversation for FakeConversation {
             Some(line) => Heard::Line(line),
             None => Heard::Closed,
         }
+    }
+
+    fn say(&mut self, line: &str) {
+        self.said.borrow_mut().push(format!("say {line}"));
     }
 
     fn finish(&mut self) -> bool {

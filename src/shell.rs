@@ -1,5 +1,5 @@
 use std::fs::{self, File};
-use std::io::{self, BufRead, BufReader};
+use std::io::{self, BufRead, BufReader, Write};
 use std::os::unix::process::CommandExt;
 use std::path::Path;
 use std::process::{Child, Command, Stdio};
@@ -25,6 +25,8 @@ pub enum Heard {
 
 pub trait Conversation {
     fn hear(&mut self, wait: Duration) -> Heard;
+
+    fn say(&mut self, line: &str);
 
     fn finish(&mut self) -> bool;
 }
@@ -163,6 +165,12 @@ impl Conversation for ChildConversation {
         }
     }
 
+    fn say(&mut self, line: &str) {
+        if let Some(input) = self.child.stdin.as_mut() {
+            let _ = writeln!(input, "{line}");
+        }
+    }
+
     fn finish(&mut self) -> bool {
         if !self.closed {
             let _ = self.child.kill();
@@ -198,6 +206,18 @@ mod tests {
         assert_eq!(child.hear(PATIENCE), Heard::Line("two".into()));
         assert_eq!(child.hear(PATIENCE), Heard::Closed);
         assert!(child.finish());
+    }
+
+    #[test]
+    fn a_child_hears_what_is_said_to_it() {
+        let mut child = script("read line; echo \"got $line\"");
+
+        child.say("renderer Test GPU");
+
+        assert_eq!(
+            child.hear(PATIENCE),
+            Heard::Line("got renderer Test GPU".into())
+        );
     }
 
     #[test]
