@@ -71,6 +71,16 @@ macOS blocks the first start of a downloaded copy. See [macOS blocks it the firs
 
 If the app starts and then fails, its dialog gives the reason. The full output is in `~/.local/share/featherdroid/launcher.log`, and the emulator's own log is in `~/.local/share/featherdroid/emulator.log`.
 
+## The game does not start or looks wrong after a settings change
+
+Open the settings with Command-Comma and click **Restore Defaults**, then **Apply and Restart**. If the window does not open, delete the settings file and open Featherdroid again:
+
+```bash
+rm ~/.local/share/featherdroid/settings
+```
+
+This keeps your apps and Google login.
+
 ## The game download stops or fails
 
 Run `featherdroid setup --game`, or open Featherdroid.app, again. The download continues where it stopped. A download that does not match Google's checksum is deleted and fetched again on the next run. Check that you have free disk space.

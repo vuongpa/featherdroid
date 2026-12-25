@@ -8,12 +8,26 @@ if arguments.count == 2 && arguments[0] == "--discard" {
     exit(0)
 }
 
-let guestWidth = arguments.count == 3 ? Int(arguments[1]) ?? 0 : 0
-let guestHeight = arguments.count == 3 ? Int(arguments[2]) ?? 0 : 0
+let launched = arguments.count == 5
+let guest = launched ? arguments[1].split(separator: "x").compactMap { Int($0) } : []
 
-if guestWidth <= 0 || guestHeight <= 0 {
+if guest.count != 2 {
     exit(2)
 }
+
+let guestWidth = guest[0]
+let guestHeight = guest[1]
+let gameShape = NSSize(width: 640, height: 360)
+
+struct Choice: Equatable {
+    var resolution: String
+    var rate: String
+    var graphics: String
+}
+
+let running = Choice(resolution: arguments[1], rate: arguments[2], graphics: arguments[3])
+let resolutions = arguments[4].split(separator: ",").map(String.init)
+let defaults = Choice(resolution: resolutions.first ?? "", rate: "30", graphics: "gpu")
 
 func emit(_ line: String) {
     print(line)
@@ -28,6 +42,92 @@ func typed(_ text: String) {
             }))
     if !printable.isEmpty {
         emit("text \(printable)")
+    }
+}
+
+func drawnCursor(side: CGFloat, draw: @escaping () -> Void) -> NSCursor {
+    let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
+        draw()
+        return true
+    }
+    return NSCursor(image: image, hotSpot: NSPoint(x: side / 2, y: side / 2))
+}
+
+func shrunk(_ cursor: NSCursor, to scale: CGFloat) -> NSCursor {
+    let source = cursor.image
+    let size = NSSize(width: source.size.width * scale, height: source.size.height * scale)
+    let image = NSImage(size: size, flipped: false) { area in
+        source.draw(in: area)
+        return true
+    }
+    let spot = NSPoint(x: cursor.hotSpot.x * scale, y: cursor.hotSpot.y * scale)
+    return NSCursor(image: image, hotSpot: spot)
+}
+
+func crosshairCursor(_ color: NSColor) -> NSCursor {
+    drawnCursor(side: 28) {
+        let lines = NSBezierPath()
+        for (x, y) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
+            lines.move(to: NSPoint(x: 14 + 4 * x, y: 14 + 4 * y))
+            lines.line(to: NSPoint(x: 14 + 11 * x, y: 14 + 11 * y))
+        }
+        lines.appendOval(in: NSRect(x: 13.5, y: 13.5, width: 1, height: 1))
+        lines.lineCapStyle = .round
+        lines.lineWidth = 4
+        NSColor.black.setStroke()
+        lines.stroke()
+        lines.lineWidth = 2
+        color.setStroke()
+        lines.stroke()
+    }
+}
+
+func dotCursor(radius: CGFloat, fill: NSColor) -> NSCursor {
+    drawnCursor(side: 32) {
+        let circle = NSBezierPath(
+            ovalIn: NSRect(x: 16 - radius, y: 16 - radius, width: 2 * radius, height: 2 * radius))
+        fill.setFill()
+        circle.fill()
+        circle.lineWidth = 4
+        NSColor(white: 0, alpha: 0.85).setStroke()
+        circle.stroke()
+        circle.lineWidth = 1.5
+        NSColor.white.setStroke()
+        circle.stroke()
+    }
+}
+
+enum CursorStyle: String, CaseIterable {
+    case hand, openHand, arrow, crosshair, dot
+
+    static let key = "cursor"
+
+    static var remembered: CursorStyle {
+        CursorStyle(rawValue: UserDefaults.standard.string(forKey: key) ?? "") ?? .hand
+    }
+
+    var title: String {
+        switch self {
+        case .hand: return "White Hand"
+        case .openHand: return "Open Hand"
+        case .arrow: return "Arrow"
+        case .crosshair: return "Crosshair"
+        case .dot: return "Touch Dot"
+        }
+    }
+
+    var cursors: (idle: NSCursor, pressed: NSCursor) {
+        switch self {
+        case .hand: return (.pointingHand, shrunk(.pointingHand, to: 0.8))
+        case .openHand: return (.openHand, .closedHand)
+        case .arrow: return (.arrow, .arrow)
+        case .crosshair:
+            return (crosshairCursor(.white), crosshairCursor(.systemYellow))
+        case .dot:
+            return (
+                dotCursor(radius: 11, fill: NSColor(white: 1, alpha: 0.35)),
+                dotCursor(radius: 8, fill: NSColor.systemYellow.withAlphaComponent(0.9)))
+        }
     }
 }
 
@@ -92,6 +192,7 @@ final class ScreenView: NSView {
     ]
     private var touching = false
     private var pending = CGPoint.zero
+    private var cursors = CursorStyle.remembered.cursors
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -100,6 +201,13 @@ final class ScreenView: NSView {
         screen.contentsGravity = .resizeAspect
         layer = screen
         wantsLayer = true
+        addTrackingArea(
+            NSTrackingArea(
+                rect: .zero,
+                options: [
+                    .cursorUpdate, .mouseMoved, .mouseEnteredAndExited, .activeInActiveApp,
+                    .inVisibleRect,
+                ], owner: self, userInfo: nil))
     }
 
     required init?(coder: NSCoder) {
@@ -114,6 +222,27 @@ final class ScreenView: NSView {
         CATransaction.setDisableActions(true)
         layer?.contents = image
         CATransaction.commit()
+    }
+
+    func use(_ style: CursorStyle) {
+        cursors = style.cursors
+    }
+
+    private func point(_ event: NSEvent) {
+        let cursor = picture.contains(location(of: event)) ? cursors.idle : NSCursor.arrow
+        cursor.set()
+    }
+
+    override func cursorUpdate(with event: NSEvent) {
+        point(event)
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        point(event)
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        NSCursor.arrow.set()
     }
 
     func flash() {
@@ -151,12 +280,14 @@ final class ScreenView: NSView {
     override func mouseDown(with event: NSEvent) {
         touching = picture.contains(location(of: event))
         if touching {
+            cursors.pressed.set()
             touch(event, down: true)
         }
     }
 
     override func mouseDragged(with event: NSEvent) {
         if touching {
+            cursors.pressed.set()
             touch(event, down: true)
         }
     }
@@ -165,6 +296,7 @@ final class ScreenView: NSView {
         if touching {
             touching = false
             touch(event, down: false)
+            point(event)
         }
     }
 
@@ -175,7 +307,8 @@ final class ScreenView: NSView {
             delta = CGPoint(x: delta.x * scale, y: delta.y * scale)
         } else {
             let notch = { (lines: CGFloat) -> CGFloat in
-                lines == 0 ? 0 : (lines < 0 ? -40 : 40) * max(abs(lines), 1)
+                let step = 40 * CGFloat(guestWidth) / gameShape.width
+                return lines == 0 ? 0 : (lines < 0 ? -step : step) * max(abs(lines), 1)
             }
             delta = CGPoint(x: notch(delta.x), y: notch(delta.y))
         }
@@ -207,10 +340,171 @@ final class ScreenView: NSView {
     }
 }
 
+final class SettingsPanel: NSObject {
+    private let panel = NSPanel(
+        contentRect: .zero, styleMask: [.titled, .closable], backing: .buffered, defer: true)
+    private let cursor = NSPopUpButton()
+    private let resolution = NSPopUpButton()
+    private let rate = NSSegmentedControl(
+        labels: ["30 fps", "60 fps"], trackingMode: .selectOne, target: nil, action: nil)
+    private let graphics = NSSegmentedControl(
+        labels: ["GPU", "Software"], trackingMode: .selectOne, target: nil, action: nil)
+    private let renderer = NSTextField(wrappingLabelWithString: "Waiting for Android…")
+    private let apply = NSButton(title: "Apply and Restart", target: nil, action: nil)
+    private let rates = ["30", "60"]
+    private let backends = ["gpu", "software"]
+    private let point: (CursorStyle) -> Void
+    private let restart: (Choice) -> Void
+
+    init(point: @escaping (CursorStyle) -> Void, restart: @escaping (Choice) -> Void) {
+        self.point = point
+        self.restart = restart
+        super.init()
+
+        for style in CursorStyle.allCases {
+            cursor.addItem(withTitle: style.title)
+            if let icon = style.cursors.idle.image.copy() as? NSImage {
+                let fit = 18 / max(icon.size.width, icon.size.height)
+                icon.size = NSSize(width: icon.size.width * fit, height: icon.size.height * fit)
+                cursor.lastItem?.image = icon
+            }
+        }
+        cursor.selectItem(at: CursorStyle.allCases.firstIndex(of: .remembered) ?? 0)
+        cursor.target = self
+        cursor.action = #selector(pointed)
+
+        for name in resolutions {
+            let size = name.replacingOccurrences(of: "x", with: " × ")
+            resolution.addItem(withTitle: name == defaults.resolution ? "\(size) (default)" : size)
+        }
+        for control in [resolution, rate, graphics] as [NSControl] {
+            control.target = self
+            control.action = #selector(changed)
+        }
+        show(running)
+
+        renderer.textColor = .secondaryLabelColor
+        renderer.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+        renderer.isSelectable = true
+        let note = NSTextField(
+            wrappingLabelWithString:
+                "Applying restarts Android. Your games and sign-ins are kept.")
+        note.textColor = .secondaryLabelColor
+        note.font = .systemFont(ofSize: NSFont.smallSystemFontSize)
+
+        apply.target = self
+        apply.action = #selector(applied)
+        apply.keyEquivalent = "\r"
+        let restore = NSButton(title: "Restore Defaults", target: self, action: #selector(restored))
+        let buttons = NSStackView(views: [restore, NSView(), apply])
+
+        let grid = NSGridView(views: [[NSTextField(labelWithString: "Mouse cursor:"), cursor]])
+        func span(_ view: NSView) {
+            grid.addRow(with: [view]).mergeCells(in: NSRange(location: 0, length: 2))
+            grid.cell(for: view)?.xPlacement = .fill
+        }
+        func separate() {
+            let line = NSBox()
+            line.boxType = .separator
+            span(line)
+        }
+        separate()
+        for (title, control) in [
+            ("Resolution:", resolution), ("Frame rate:", rate), ("Graphics:", graphics),
+            ("Android is using:", renderer),
+        ] as [(String, NSView)] {
+            grid.addRow(with: [NSTextField(labelWithString: title), control])
+        }
+        separate()
+        span(note)
+        span(buttons)
+        grid.rowSpacing = 12
+        grid.columnSpacing = 8
+        grid.rowAlignment = .firstBaseline
+        grid.column(at: 0).xPlacement = .trailing
+        grid.translatesAutoresizingMaskIntoConstraints = false
+
+        let content = NSView()
+        content.addSubview(grid)
+        NSLayoutConstraint.activate([
+            grid.topAnchor.constraint(equalTo: content.topAnchor, constant: 20),
+            grid.bottomAnchor.constraint(equalTo: content.bottomAnchor, constant: -20),
+            grid.leadingAnchor.constraint(equalTo: content.leadingAnchor, constant: 20),
+            grid.trailingAnchor.constraint(equalTo: content.trailingAnchor, constant: -20),
+            renderer.widthAnchor.constraint(equalToConstant: 250),
+        ])
+        renderer.preferredMaxLayoutWidth = 250
+
+        panel.title = "Settings"
+        panel.isReleasedWhenClosed = false
+        panel.collectionBehavior = [.fullScreenAuxiliary]
+        panel.contentView = content
+    }
+
+    private var chosen: Choice {
+        Choice(
+            resolution: resolutions[resolution.indexOfSelectedItem],
+            rate: rates[rate.selectedSegment], graphics: backends[graphics.selectedSegment])
+    }
+
+    func open(over window: NSWindow) {
+        if !panel.isVisible {
+            show(running)
+            panel.setContentSize(panel.contentView?.fittingSize ?? .zero)
+            panel.setFrameOrigin(
+                NSPoint(
+                    x: window.frame.midX - panel.frame.width / 2,
+                    y: window.frame.midY - panel.frame.height / 2))
+        }
+        panel.makeKeyAndOrderFront(nil)
+    }
+
+    func close() {
+        panel.close()
+    }
+
+    func drawing(with name: String) {
+        renderer.stringValue = name
+        if panel.isVisible {
+            panel.setContentSize(panel.contentView?.fittingSize ?? .zero)
+        }
+    }
+
+    private func show(_ choice: Choice) {
+        resolution.selectItem(at: resolutions.firstIndex(of: choice.resolution) ?? 0)
+        rate.selectedSegment = rates.firstIndex(of: choice.rate) ?? 0
+        graphics.selectedSegment = backends.firstIndex(of: choice.graphics) ?? 0
+        changed()
+    }
+
+    @objc private func changed() {
+        apply.isEnabled = chosen != running
+    }
+
+    @objc private func restored() {
+        show(defaults)
+    }
+
+    @objc private func applied() {
+        restart(chosen)
+    }
+
+    @objc private func pointed() {
+        let style = CursorStyle.allCases[cursor.indexOfSelectedItem]
+        UserDefaults.standard.set(style.rawValue, forKey: CursorStyle.key)
+        point(style)
+    }
+}
+
 final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbarDelegate {
     private let frames = SharedFrames(name: arguments[0])
     private let screen = ScreenView(frame: .zero)
     private let waiting = NSStackView()
+    private let progress = NSTextField(labelWithString: "Starting Android…")
+    private var restarting = false
+    private lazy var settings = SettingsPanel(
+        point: { [unowned self] in self.screen.use($0) },
+        restart: { [unowned self] in self.restart(with: $0) })
     private var window: NSWindow!
     private let buttons: [(id: String, symbol: String, label: String)] = [
         ("back", "chevron.backward", "Back"),
@@ -218,6 +512,7 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbar
         ("recents", "square.on.square", "Recent Apps"),
         ("screenshot", "camera", "Screenshot to Desktop"),
         ("fullscreen", "arrow.up.left.and.arrow.down.right", "Full Screen"),
+        ("settings", "gearshape", "Settings"),
     ]
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -230,21 +525,50 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbar
         NSApp.activate(ignoringOtherApps: true)
     }
 
-    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
-        true
+    func windowWillClose(_ notification: Notification) {
+        NSApp.terminate(nil)
+    }
+
+    func hear(_ line: String) {
+        if line.hasPrefix("renderer ") {
+            settings.drawing(with: String(line.dropFirst("renderer ".count)))
+        }
+    }
+
+    @objc func openSettings() {
+        if !restarting {
+            settings.open(over: window)
+        }
+    }
+
+    private func restart(with choice: Choice) {
+        restarting = true
+        emit("settings \(choice.resolution) \(choice.rate) \(choice.graphics)")
+        settings.close()
+        screen.removeFromSuperview()
+        progress.stringValue = "Restarting Android…"
+        window.contentView?.addSubview(waiting)
+        center(waiting)
+    }
+
+    private func center(_ view: NSView) {
+        guard let content = view.superview else { return }
+        NSLayoutConstraint.activate([
+            view.centerXAnchor.constraint(equalTo: content.centerXAnchor),
+            view.centerYAnchor.constraint(equalTo: content.centerYAnchor),
+        ])
     }
 
     @objc private func draw() {
-        guard !window.isMiniaturized, let image = frames.next() else { return }
+        guard !restarting, !window.isMiniaturized, let image = frames.next() else { return }
         screen.show(image)
         waiting.removeFromSuperview()
     }
 
     private func buildWindow() {
-        let guest = NSSize(width: guestWidth, height: guestHeight)
-        let visible = NSScreen.main?.visibleFrame.size ?? guest
-        let scale = min(2, 0.8 * visible.width / guest.width, 0.8 * visible.height / guest.height)
-        let size = NSSize(width: guest.width * scale, height: guest.height * scale)
+        let visible = NSScreen.main?.visibleFrame.size ?? gameShape
+        let scale = min(2, 0.8 * visible.width / gameShape.width, 0.8 * visible.height / gameShape.height)
+        let size = NSSize(width: gameShape.width * scale, height: gameShape.height * scale)
         window = NSWindow(
             contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.titled, .closable, .miniaturizable, .resizable],
@@ -255,8 +579,8 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbar
         window.backgroundColor = .black
         window.tabbingMode = .disallowed
         window.collectionBehavior = [.fullScreenPrimary]
-        window.contentAspectRatio = guest
-        window.contentMinSize = NSSize(width: guest.width * 0.75, height: guest.height * 0.75)
+        window.contentAspectRatio = gameShape
+        window.contentMinSize = NSSize(width: gameShape.width * 0.75, height: gameShape.height * 0.75)
 
         let toolbar = NSToolbar(identifier: "game")
         toolbar.delegate = self
@@ -272,18 +596,14 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbar
         let spinner = NSProgressIndicator()
         spinner.style = .spinning
         spinner.startAnimation(nil)
-        let label = NSTextField(labelWithString: "Starting Android…")
-        label.textColor = .secondaryLabelColor
+        progress.textColor = .secondaryLabelColor
         waiting.orientation = .vertical
         waiting.spacing = 12
         waiting.addArrangedSubview(spinner)
-        waiting.addArrangedSubview(label)
+        waiting.addArrangedSubview(progress)
         waiting.translatesAutoresizingMaskIntoConstraints = false
         content.addSubview(waiting)
-        NSLayoutConstraint.activate([
-            waiting.centerXAnchor.constraint(equalTo: content.centerXAnchor),
-            waiting.centerYAnchor.constraint(equalTo: content.centerYAnchor),
-        ])
+        center(waiting)
 
         window.contentView = content
         window.setContentSize(size)
@@ -308,9 +628,13 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbar
             title: "Enter Full Screen", action: #selector(NSWindow.toggleFullScreen(_:)),
             keyEquivalent: "f")
         fullScreen.keyEquivalentModifierMask = [.command, .control]
+        let preferences = NSMenuItem(
+            title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
+        preferences.target = self
         submenu(
             "Featherdroid",
             [
+                preferences,
                 NSMenuItem(
                     title: "Hide Featherdroid", action: #selector(NSApplication.hide(_:)),
                     keyEquivalent: "h"),
@@ -373,6 +697,9 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbar
         switch item.itemIdentifier.rawValue {
         case "fullscreen":
             window.toggleFullScreen(nil)
+        case "settings":
+            openSettings()
+            return
         case "screenshot":
             screen.flash()
             emit("screenshot")
@@ -383,11 +710,6 @@ final class Viewer: NSObject, NSApplicationDelegate, NSWindowDelegate, NSToolbar
     }
 }
 
-Thread.detachNewThread {
-    while readLine() != nil {}
-    exit(0)
-}
-
 let application = NSApplication.shared
 application.setActivationPolicy(.regular)
 application.appearance = NSAppearance(named: .darkAqua)
@@ -396,4 +718,10 @@ if let icon = Bundle.main.url(forResource: "featherdroid", withExtension: "icns"
 }
 let viewer = Viewer()
 application.delegate = viewer
+Thread.detachNewThread {
+    while let line = readLine() {
+        DispatchQueue.main.async { viewer.hear(line) }
+    }
+    exit(0)
+}
 application.run()

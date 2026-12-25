@@ -68,7 +68,7 @@ Usage: featherdroid <command>
   help                   show this help
 
 Add --game to a command to use the Android Emulator, with Google Play and
-hardware graphics: a 640x360 screen for one landscape game.
+hardware graphics: a 640x360 screen, or up to 1920x1080, for one landscape game.
   up --game [--memory <MB>]     2048 MB unless you say otherwise
 ```
 

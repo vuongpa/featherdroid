@@ -23,6 +23,10 @@ impl ConsoleClient {
         }
     }
 
+    pub fn fresh(&self) -> ConsoleClient {
+        ConsoleClient::new(self.address, self.token_file.clone())
+    }
+
     pub fn send(&mut self, command: &str) -> Result<(), Failure> {
         let failed = |error: io::Error| Failure(format!("Emulator console: {error}"));
         let mut connection = match self.connection.take() {

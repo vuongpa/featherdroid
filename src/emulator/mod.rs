@@ -15,6 +15,7 @@ pub mod packages;
 pub mod process;
 pub mod provision;
 pub mod sdk;
+pub mod settings;
 pub mod shell;
 pub mod terminal;
 pub mod trim;

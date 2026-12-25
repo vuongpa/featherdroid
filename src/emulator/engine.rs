@@ -6,6 +6,7 @@ use std::time::Instant;
 use crate::emulator::Installation;
 use crate::emulator::avd::{AVD_NAME, memory_mb};
 use crate::emulator::process::TrackedProcess;
+use crate::emulator::settings::{Graphics, Settings};
 use crate::emulator::trim;
 use crate::engine::{Engine, LaunchSpec, Started, Status, Wording};
 use crate::failure::Failure;
@@ -35,6 +36,14 @@ static WORDING: Wording = Wording {
 
 fn vcpus(host_cores: usize) -> usize {
     host_cores.saturating_sub(2).clamp(2, 4)
+}
+
+fn gpu_mode(graphics: Graphics, mac: bool) -> &'static str {
+    match graphics {
+        Graphics::Gpu if mac => "host",
+        Graphics::Gpu => "auto",
+        Graphics::Software => "swiftshader_indirect",
+    }
 }
 
 pub struct EmulatorEngine<'a> {
@@ -74,7 +83,7 @@ impl<'a> EmulatorEngine<'a> {
         Ok(())
     }
 
-    fn launch(&self, profile: &Profile, cores: usize) -> Result<(), Failure> {
+    fn launch(&self, profile: &Profile, cores: usize, graphics: Graphics) -> Result<(), Failure> {
         let sdk = &self.installation.sdk;
         let root = sdk.root().display();
         let environment = [
@@ -88,11 +97,7 @@ impl<'a> EmulatorEngine<'a> {
         let emulator = sdk.emulator().display().to_string();
         let memory = memory_mb(profile).to_string();
         let cores = cores.to_string();
-        let graphics = if self.installation.mac {
-            "host"
-        } else {
-            "auto"
-        };
+        let graphics = gpu_mode(graphics, self.installation.mac);
         let mut args: Vec<&str> = environment.iter().map(String::as_str).collect();
         if self.viewer.is_some() && self.installation.mac {
             args.push(STAY_IN_BACKGROUND);
@@ -158,12 +163,13 @@ impl Engine for EmulatorEngine<'_> {
                 "The {AVD_NAME} virtual device does not exist. Run: featherdroid setup --game"
             )));
         }
-        let profile = spec.profile();
+        let settings = Settings::load(&self.installation.state_directory);
+        let profile = settings.apply(spec.profile());
         let cores = vcpus(spec.host.cores);
         self.installation.avd.configure(&profile, cores)?;
         self.shell.run("adb", &["start-server"])?;
         self.discard_stale_screen()?;
-        self.launch(&profile, cores)?;
+        self.launch(&profile, cores, settings.graphics)?;
         Ok(Started::Created)
     }
 
@@ -311,6 +317,33 @@ mod tests {
 
         assert!(sdk.config().contains("hw.ramSize=3072\n"));
         assert!(shell.calls_starting_with("spawn ")[0].contains(" -memory 3072 "));
+    }
+
+    #[test]
+    fn saved_settings_reach_the_device_and_the_emulator() {
+        let sdk = FakeSdk::ready();
+        let shell = sdk.shell();
+        Settings {
+            width: 1280,
+            height: 720,
+            fps: 60,
+            graphics: Graphics::Software,
+        }
+        .save(&sdk.state())
+        .unwrap();
+
+        sdk.engine(&shell).start(&game(4, None)).unwrap();
+
+        for line in [
+            "hw.lcd.width=1280",
+            "hw.lcd.height=720",
+            "hw.lcd.density=240",
+            "hw.lcd.vsync=60",
+            "skin.name=1280x720",
+        ] {
+            assert!(sdk.config().contains(&format!("{line}\n")), "{line}");
+        }
+        assert!(shell.calls_starting_with("spawn ")[0].contains(" -gpu swiftshader_indirect "));
     }
 
     #[test]
