@@ -92,7 +92,7 @@ limactl delete featherdroid
 
 ## Playing a landscape game
 
-Featherdroid.app runs the Android Emulator instead of redroid. It has Google Play and hardware graphics, on a 640x360 screen capped at 30 fps. It has no sound. You need a Mac with Apple Silicon and macOS 12 or later. You do not need Java, Homebrew, or a terminal.
+Featherdroid.app runs the Android Emulator instead of redroid. It has Google Play and hardware graphics. The screen is 640x360 at 30 fps unless you change it in [Settings](#settings). It has no sound. You need a Mac with Apple Silicon and macOS 12 or later. You do not need Java, Homebrew, or a terminal.
 
 > **Check the rules of your game first.** A game may refuse to run on an emulator, or restrict or penalise accounts that play on one. featherdroid does not hide the emulator and does not spoof the device.
 
@@ -136,12 +136,28 @@ The window shows only Android, without the emulator's side toolbar. It keeps the
 | Save a screenshot to the Desktop | The camera button |
 | Full screen | The arrows button, or Control-Command-F |
 | Type and paste | The keyboard, and Command-V |
+| Change the settings | The gear button, or Command-Comma |
 
 In full screen, move the pointer to the top of the screen to reach the buttons. macOS may ask you to let Featherdroid use the Desktop folder the first time you save a screenshot.
 
 The keyboard sends only unaccented Latin letters, digits and punctuation. For other characters, click the keys of Android's on-screen keyboard.
 
 If you made an app with `featherdroid app` in version 0.2, delete `~/Applications/Featherdroid.app`. The download replaces that command.
+
+### Settings
+
+| Setting | Choices | Default |
+| --- | --- | --- |
+| Mouse cursor over the game | White Hand, Open Hand, Arrow, Crosshair, Touch Dot | White Hand |
+| Resolution | 640x360, 960x540, 1280x720, 1600x900, 1920x1080 | 640x360 |
+| Frame rate | 30 fps, 60 fps | 30 fps |
+| Graphics | GPU, Software | GPU |
+
+The cursor changes at once. The other three apply when you click **Apply and Restart**: Android shuts down and starts again, and your apps and Google login stay. A higher resolution is sharper and 60 fps is smoother, and both make your Mac work harder. Text and buttons keep their size at every resolution.
+
+**Android is using** names what Android draws with. With **GPU** it should name the graphics chip of your Mac. If it says SwiftShader, the processor is drawing.
+
+If Android does not finish starting with changed settings, featherdroid puts the three back to their defaults and says so. Open it again. You can also open the settings and change them while Android is still starting. They are saved in `~/.local/share/featherdroid/settings`.
 
 ### More memory
 
@@ -161,11 +177,15 @@ featherdroid up --game
 featherdroid down --game
 ```
 
+`up --game` also uses the saved resolution, frame rate and graphics. On Linux, **GPU** lets the emulator choose.
+
 On Linux x86_64, with software rendering and no window, a cold start took 40 s and the emulator used 3.1 GB of memory.
 
 ### What has been tried
 
 `up --game` has run a game on a Mac with Apple Silicon, with an SDK from Homebrew, and the app has set itself up and booted Android on one.
+
+The settings window and the five cursors were driven on an Intel Mac, with a test picture in place of Android. Changing the resolution, frame rate and graphics of an existing virtual device was checked on Linux x86_64 with an Android 16 image. The settings have not been tried on Apple Silicon.
 
 The game window has not been tried on Apple Silicon yet. It was driven on an Intel Mac with software graphics: Android booted in it, and clicking, scrolling, typing, the title bar buttons, screenshots, full screen, closing and reopening worked. Pasting long text was checked against a real emulator on Linux x86_64.
 

@@ -37,7 +37,7 @@ redroid is a container, not a virtual machine. macOS has no Linux kernel to shar
 
 ## Game screen
 
-`--game` selects `emulator/`: the Android Emulator with a Google Play image. It is a separate `Engine` and `Provision`, not a redroid variant, because it needs hardware graphics and Google Play. `SdkShell` points `adb` at the SDK copy, so the app works without a shell `PATH`. The profile is 640x360, 120 dpi, 30 fps and 2048 MB. On Linux with software rendering, going there from 960x540, 60 fps and 3072 MB cut host memory from 4.4 GB to 3.1 GB. Disabling more system apps did not change memory beyond the spread between runs.
+`--game` selects `emulator/`: the Android Emulator with a Google Play image. It is a separate `Engine` and `Provision`, not a redroid variant, because it needs hardware graphics and Google Play. `SdkShell` points `adb` at the SDK copy, so the app works without a shell `PATH`. The default profile is 640x360, 120 dpi, 30 fps and 2048 MB. On Linux with software rendering, going there from 960x540, 60 fps and 3072 MB cut host memory from 4.4 GB to 3.1 GB. Disabling more system apps did not change memory beyond the spread between runs.
 
 ## Game setup without tools
 
@@ -60,11 +60,18 @@ The app shows Android in its own window. Without `featherdroid-viewer` next to t
 
 - The emulator runs hidden (`-qt-hide-window` on macOS, so graphics work as with its window) with `-share-vid`, which puts every frame in the POSIX shared memory `videmulator5580`: width, height, frame rate, frame counter and timestamp in 24 bytes, then BGRA pixels.
 - On macOS the hidden emulator would still take keyboard focus from the window, and Command-Q would then quit the emulator instead of the app. `QT_MAC_DISABLE_FOREGROUND_APPLICATION_TRANSFORM` keeps it in the background.
-- `macos/viewer.swift` only draws that memory and prints one line for each input event. All decisions are in Rust.
+- `macos/viewer.swift` draws that memory, prints one line for each input event and shows the settings window. All decisions about Android are in Rust.
 - Touches, text and Enter go to the emulator console, which answers in under a millisecond. Its `event send` does not reach the guest, so the other keys use `adb shell input keyevent`.
 - The console treats a backslash as an escape and refuses a lone space, so both are escaped. It drops characters outside ASCII. Its input queue is small: 24 characters in one command all vanish, so text goes 8 characters at a time, 30 ms apart.
 - The emulator leaves the shared memory behind when it exits. The viewer removes it before a new emulator starts, so an old frame is never shown.
 - A running emulator that does not share its screen is restarted. One that does is reused.
+
+## Game settings
+
+- The window offers resolution, frame rate and graphics. It sends one `settings` line, and Rust saves it in `settings` under the state directory, then restarts the emulator and the window. A missing or unreadable value means its default. The mouse cursor belongs to the viewer and stays in its `UserDefaults`.
+- Density follows the width, so Android lays out the same at every resolution.
+- The emulator refuses a quickboot snapshot made with another screen or renderer, a frame rate change included, and boots cold. `sync` runs in Android before the restart, so a cold boot finds everything written.
+- If Android does not finish booting with changed settings, they are deleted.
 
 ## Commands
 

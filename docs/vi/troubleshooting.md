@@ -71,6 +71,16 @@ macOS chặn lần mở đầu của bản tải về. Xem [lần đầu macOS s
 
 Nếu app mở được rồi mới lỗi thì hộp thoại cho biết lý do. Toàn bộ log ở `~/.local/share/featherdroid/launcher.log`, log riêng của emulator ở `~/.local/share/featherdroid/emulator.log`.
 
+## Đổi cài đặt xong thì game không chạy hoặc hiển thị sai
+
+Mở cài đặt bằng Command-dấu phẩy, bấm **Restore Defaults** rồi **Apply and Restart**. Nếu cửa sổ không mở được thì xoá file cài đặt rồi mở lại Featherdroid:
+
+```bash
+rm ~/.local/share/featherdroid/settings
+```
+
+Ứng dụng và tài khoản Google vẫn còn.
+
 ## Tải game bị đứt hoặc lỗi
 
 Chạy lại `featherdroid setup --game`, hoặc mở lại Featherdroid.app. Nó tải tiếp từ chỗ dừng. File không khớp checksum của Google sẽ bị xoá và lần sau tải lại. Kiểm tra xem đĩa còn trống không.

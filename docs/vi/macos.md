@@ -92,7 +92,7 @@ limactl delete featherdroid
 
 ## Chơi game màn hình ngang
 
-Featherdroid.app dùng Android Emulator thay cho redroid. Bản này có Google Play và đồ hoạ phần cứng, màn hình 640x360, tối đa 30 khung hình mỗi giây, không có tiếng. Cần máy Mac chip Apple chạy macOS 12 trở lên. Không cần Java, Homebrew hay terminal.
+Featherdroid.app dùng Android Emulator thay cho redroid. Bản này có Google Play và đồ hoạ phần cứng. Màn hình 640x360, 30 khung hình mỗi giây, trừ khi bạn đổi trong [Cài đặt](#cài-đặt-trong-cửa-sổ-game). Không có tiếng. Cần máy Mac chip Apple chạy macOS 12 trở lên. Không cần Java, Homebrew hay terminal.
 
 > **Đọc luật của game trước.** Có game không chạy trên emulator, có game hạn chế hoặc phạt tài khoản chơi trên emulator. featherdroid không giấu việc đang dùng emulator và không giả thiết bị.
 
@@ -136,12 +136,28 @@ Cửa sổ chỉ hiện Android, không có thanh công cụ bên hông của em
 | Lưu ảnh chụp màn hình ra Desktop | Nút máy ảnh |
 | Toàn màn hình | Nút mũi tên, hoặc Control-Command-F |
 | Gõ và dán | Bàn phím, và Command-V |
+| Mở cài đặt | Nút bánh răng, hoặc Command-dấu phẩy |
 
 Khi toàn màn hình, đưa con trỏ lên mép trên để hiện các nút. Lần đầu lưu ảnh, macOS có thể hỏi bạn có cho Featherdroid dùng thư mục Desktop không.
 
 Bàn phím máy chỉ gửi được chữ Latin không dấu, số và dấu câu. Ký tự khác thì bấm trên bàn phím ảo của Android.
 
 Nếu bạn từng tạo app bằng `featherdroid app` ở bản 0.2, hãy xoá `~/Applications/Featherdroid.app`. Bản tải về thay cho lệnh đó.
+
+### Cài đặt trong cửa sổ game
+
+| Cài đặt | Lựa chọn | Mặc định |
+| --- | --- | --- |
+| Con trỏ chuột trên màn hình game | White Hand (bàn tay trắng), Open Hand (bàn tay xoè), Arrow (mũi tên), Crosshair (chữ thập), Touch Dot (chấm chạm) | White Hand |
+| Độ phân giải (Resolution) | 640x360, 960x540, 1280x720, 1600x900, 1920x1080 | 640x360 |
+| Số khung hình (Frame rate) | 30 fps, 60 fps | 30 fps |
+| Đồ hoạ (Graphics) | GPU, Software | GPU |
+
+Con trỏ đổi ngay. Ba mục còn lại có hiệu lực khi bấm **Apply and Restart**: Android tắt rồi bật lại, ứng dụng và tài khoản Google vẫn còn. Độ phân giải cao thì nét hơn, 60 fps thì mượt hơn, và cả hai đều làm máy phải làm việc nhiều hơn. Chữ và nút giữ nguyên cỡ ở mọi độ phân giải.
+
+Dòng **Android is using** cho biết Android đang vẽ bằng gì. Chọn **GPU** thì nó phải ghi tên chip đồ hoạ của máy Mac. Nếu ghi SwiftShader tức là CPU đang vẽ.
+
+Nếu đổi cài đặt xong mà Android không khởi động nổi, featherdroid đưa ba mục đó về mặc định và báo cho bạn. Mở lại là được. Lúc Android còn đang khởi động bạn cũng mở cài đặt và đổi được. Cài đặt lưu ở `~/.local/share/featherdroid/settings`.
 
 ### Thêm RAM
 
@@ -161,11 +177,15 @@ featherdroid up --game
 featherdroid down --game
 ```
 
+`up --game` cũng dùng độ phân giải, số khung hình và đồ hoạ đã lưu. Trên Linux, **GPU** nghĩa là để emulator tự chọn.
+
 Trên Linux x86_64, vẽ bằng CPU và không mở cửa sổ, bật từ đầu mất 40 giây và emulator dùng 3,1 GB RAM.
 
 ### Đã thử tới đâu
 
 `up --game` đã chạy được game trên máy Mac chip Apple, với SDK cài bằng Homebrew, và app đã tự cài đặt rồi khởi động được Android trên máy đó.
+
+Cửa sổ cài đặt và năm kiểu con trỏ đã được chạy thử trên một máy Mac Intel, dùng ảnh thử thay cho Android. Việc đổi độ phân giải, số khung hình và đồ hoạ trên một máy ảo có sẵn được kiểm trên Linux x86_64 với image Android 16. Phần cài đặt chưa được thử trên chip Apple.
 
 Cửa sổ game chưa được thử trên chip Apple. Nó đã được chạy thử trên một máy Mac Intel vẽ đồ hoạ bằng CPU: Android khởi động trong cửa sổ, bấm chuột, cuộn, gõ phím, các nút trên thanh tiêu đề, chụp màn hình, toàn màn hình, đóng và mở lại đều chạy. Phần dán đoạn chữ dài được kiểm trên emulator thật ở Linux x86_64.
 
